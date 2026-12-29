@@ -87,6 +87,20 @@ docs/
   attribution.md    which file came from where
 ```
 
+## Build commands
+
+Run these from the repo root. `make` on its own lists them.
+
+```bash
+make build        # compile only; the device isn't touched
+make flash        # compile and flash the device
+make flash-test   # flash the test build, which cycles canned readings
+make watch        # show the serial log (Ctrl-C to quit)
+make sim          # serve the screen simulator (Ctrl-C to quit)
+```
+
+Quit `make watch` before flashing, since it holds the serial port. `make flash` checks for that and says so.
+
 ## Two things worth knowing before you build
 
 **The M5GFX version is load-bearing.** Anything older than 0.2.27 gives you a lit backlight and no pixels on this board, and M5Unified will happily resolve one of those if you let it. `platformio.ini` pins M5GFX separately for that reason. The full story, including why the AW9523 reset everyone reaches for is a red herring, is in [`docs/display-notes.md`](docs/display-notes.md).

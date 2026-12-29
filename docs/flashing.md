@@ -4,7 +4,7 @@ This has been run on hardware and worked on the first upload. Read it anyway bef
 
 ## What is about to be written
 
-A build produces four artifacts, and `pio run -t upload` writes all four:
+A build produces four artifacts, and `make flash` writes all four:
 
 | Offset | Artifact | Size | What it is |
 |---|---|---|---|
@@ -52,25 +52,27 @@ Keep that file somewhere other than this repo — it is 16 MB and `.gitignore` d
 
 ## Flash
 
-`pio` was installed with pipx, so it lives in `~/.local/bin`. Either add that to your PATH or call it by full path.
+Run these from the repo root. They wrap `pio`, which pipx installed in `~/.local/bin`; `make` on its own lists them all.
 
 Compile without writing anything, to confirm the toolchain is fine:
 
 ```bash
-~/.local/bin/pio run
+make build
 ```
 
 Then upload:
 
 ```bash
-~/.local/bin/pio run -t upload
+make flash
 ```
+
+Leave the device alone until you see `SUCCESS`, about 20 seconds.
 
 CoreS3 resets into download mode on its own; no button holding. If it does not, hold the power button on the left side for about 5 seconds to force a reset and retry.
 
-### Two upload failures this board actually has
+### Three upload failures this board actually has
 
-Both were hit on the first real flash. Both are fixed in `platformio.ini`, and both are recorded here because the symptoms look like broken hardware and are not.
+The symptoms look like broken hardware and are not. The first two were hit on the first real flash and are fixed in `platformio.ini`. The third needs the reset button.
 
 #### Dies right after "Stub running..."
 
@@ -110,10 +112,27 @@ The cause is a stale `upload_speed`. CoreS3 uses the ESP32-S3's **native USB** �
 
 It costs no upload time, and this is now measured rather than argued: the image transfers at about **890 kbit/s** while nominally set to 115200 baud — roughly 7.7× what that rate could physically carry. The number is ignored, and the link runs at USB speed.
 
+#### Dies at "Device not configured", then a black screen
+
+```
+Took 1.15s to erase flash block
+A serial exception error occurred: Could not configure port: (6, 'Device not configured')
+```
+
+The Mac lost the USB connection while the app was being written. The old app is already erased by then, so the screen stays black until a flash finishes. Stored settings are in an area the flash skips.
+
+Flashing again on its own failed three times running on 2026-12-29, through a dock and plugged straight into the Mac. This worked on the first try:
+
+1. Hold the reset button on the bottom edge for about three seconds, until a green light comes on inside, then let go. That is download mode, and the screen stays black.
+2. Run `make flash` and leave the device alone until `SUCCESS`.
+3. If the screen is still black, tap reset once.
+
+*The cause is inference, not proof.* The likely one is a watchdog timer restarting the chip partway through. The ESP32-S3 has two, and esptool 4.5.1's connect code turns off only one. A working app would normally keep the other quiet, and a half-written one can't.
+
 Watch it boot:
 
 ```bash
-~/.local/bin/pio device monitor
+make watch
 ```
 
 ## What a good first boot looks like
@@ -136,10 +155,10 @@ If the serial log is silent, `ARDUINO_USB_CDC_ON_BOOT=1` means the port only app
 Some states can't be produced on demand, extra usage most of all. The `stackchan-test` build draws canned readings on the dashboard in place of the real ones and steps to the next every six seconds: plenty left, low, nearly out, seven-day binding, then paying, near cap, and blocked on each window. Everything else runs as usual, including WiFi and the PIN.
 
 ```
-~/.local/bin/pio run -e stackchan-test -t upload
+make flash-test
 ```
 
-Each state's name is written to the serial log as it appears (`[TEST] 5/9 5-hour paying`). The states are a table in `testUsage()` in `src/main.cpp`. Flash the plain `stackchan` env to go back; stored settings and the token are untouched.
+Each state's name is written to the serial log as it appears (`[TEST] 5/9 5-hour paying`). The states are a table in `testUsage()` in `src/main.cpp`. Run `make flash` to go back; stored settings and the token are untouched.
 
 ## Getting back
 

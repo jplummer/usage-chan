@@ -27,7 +27,7 @@ You will also invent a **4-digit PIN** during setup. It is the encryption key fo
 See [`flashing.md`](flashing.md), which covers what gets written and what it overwrites. Short version:
 
 ```bash
-~/.local/bin/pio run -t upload
+make flash
 ```
 
 **There is no over-the-air update.** Every firmware change means a USB-C cable. Settings survive a reflash — NVS sits between the written regions and is not touched — so updating an already-configured device does not mean setting it up again.
