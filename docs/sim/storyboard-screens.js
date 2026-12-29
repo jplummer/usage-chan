@@ -10,16 +10,21 @@
     g.drawString(s, x, y);
   }
 
-  // Step 1. drawQR needs 194px here to land on 5px modules with a full margin.
+  // Step 1. The white runs to the top, left and bottom edges, so the panel's
+  // own edge does part of the framing. 29 modules at 6px is 174, which leaves
+  // 16px of white at the sides: under the four modules the QR spec asks for,
+  // so scan it on the device before trusting it.
   function join(g, T, title = 'STEP 1 OF 2') {
     g.fillScreen(T.bg);
-    text(g, title, 8, 10, T.small, T.accent, T.bg, TL);
-    text(g, 'Scan to join with your phone', 130, 10, T.small, T.text, T.bg, TL);
-    window.QR.drawQR(g, `WIFI:T:WPA;S:${AP};P:${PASS};;`, 8, 38, 194, true);
-    text(g, 'or join', 212, 72, T.small, T.dim, T.bg, TL);
-    text(g, AP, 212, 92, T.small, T.text, T.bg, TL);
-    text(g, 'password', 212, 128, T.small, T.dim, T.bg, TL);
-    text(g, PASS, 212, 148, T.small, T.text, T.bg, TL);
+    g.fillRect(0, 0, 206, 240, 0xFFFFFF);
+    window.QR.drawQR(g, `WIFI:T:WPA;S:${AP};P:${PASS};;`, 16, 33, 174, false);
+    text(g, title, 212, 10, T.small, T.accent, T.bg, TL);
+    text(g, 'Scan with', 212, 44, T.small, T.text, T.bg, TL);
+    text(g, 'your phone', 212, 62, T.small, T.text, T.bg, TL);
+    text(g, 'or join', 212, 116, T.small, T.dim, T.bg, TL);
+    text(g, AP, 212, 134, T.small, T.text, T.bg, TL);
+    text(g, 'password', 212, 170, T.small, T.dim, T.bg, TL);
+    text(g, PASS, 212, 188, T.small, T.text, T.bg, TL);
   }
 
   // The device can tell when a phone has joined, so the address only shows up
@@ -43,12 +48,20 @@
   function address(g, T) {
     g.fillScreen(T.bg);
     text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
-    text(g, 'On your computer, open', 160, 38, T.small, T.dim, T.bg, TC);
+    text(g, 'On HomeNet. Now open', 160, 38, T.small, T.dim, T.bg, TC);
     text(g, HOST, 160, 58, T.stat, T.text, T.bg, TC);
     text(g, `or ${IP}`, 160, 88, T.small, T.dim, T.bg, TC);
-    text(g, 'and enter this code', 24, 132, T.small, T.dim, T.bg, TL);
-    text(g, '4827', 24, 154, T.headline, T.text, T.bg, TL);
-    window.QR.drawQR(g, `http://${HOST}`, 196, 122, 108, true);
+    g.fillRect(96, 112, 128, 128, 0xFFFFFF);
+    window.QR.drawQR(g, `http://${HOST}`, 110, 126, 100, false);
+  }
+
+  // Once the page is open, repeating the address would look out of date.
+  function waiting(g, T) {
+    g.fillScreen(T.bg);
+    text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, 'Waiting for your token', 160, 76, T.stat, T.text, T.bg, TC);
+    text(g, 'Paste it into the page you opened', 160, 108, T.small, T.dim, T.bg, TC);
+    text(g, HOST, 160, 206, T.small, T.dim, T.bg, TC);
   }
 
   function checking(g, T) {
@@ -69,5 +82,5 @@
   // Only the WiFi step runs, so it isn't numbered.
   const rejoin = (g, T) => join(g, T, 'RECONNECT WIFI');
 
-  window.STORY = { join, rejoin, joined, joining, address, checking, wifiFailed };
+  window.STORY = { join, rejoin, joined, joining, address, waiting, checking, wifiFailed };
 })();
