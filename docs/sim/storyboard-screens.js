@@ -1,0 +1,73 @@
+// Device screens for the proposed two-step setup. Drawn for storyboard.html;
+// none of these exist in src/ui.cpp yet. Needs lgfx.js, screens.js and qr.js.
+(function () {
+  const TL = 0, TC = 1, MC = 5;
+  const AP = 'UsageChan-A3F2', PASS = 'K7M2QRST';
+  const HOST = 'usage-chan.local', IP = '192.168.1.47';
+
+  function text(g, s, x, y, font, color, bg, datum) {
+    g.setFont(font); g.setTextDatum(datum); g.setTextColor(color, bg);
+    g.drawString(s, x, y);
+  }
+
+  // Step 1. drawQR needs 194px here to land on 5px modules with a full margin.
+  function join(g, T, title = 'STEP 1 OF 2') {
+    g.fillScreen(T.bg);
+    text(g, title, 8, 10, T.small, T.accent, T.bg, TL);
+    text(g, 'Scan to join with your phone', 130, 10, T.small, T.text, T.bg, TL);
+    window.QR.drawQR(g, `WIFI:T:WPA;S:${AP};P:${PASS};;`, 8, 38, 194, true);
+    text(g, 'or join', 212, 72, T.small, T.dim, T.bg, TL);
+    text(g, AP, 212, 92, T.small, T.text, T.bg, TL);
+    text(g, 'password', 212, 128, T.small, T.dim, T.bg, TL);
+    text(g, PASS, 212, 148, T.small, T.text, T.bg, TL);
+  }
+
+  // The device can tell when a phone has joined, so the address only shows up
+  // once it is useful.
+  function joined(g, T) {
+    g.fillScreen(T.bg);
+    text(g, 'STEP 1 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, 'Phone connected', 160, 76, T.stat, T.text, T.bg, TC);
+    text(g, 'Pick your WiFi network on the phone', 160, 108, T.small, T.dim, T.bg, TC);
+    text(g, 'No page? Open 192.168.4.1', 160, 206, T.small, T.dim, T.bg, TC);
+  }
+
+  function joining(g, T) {
+    g.fillScreen(T.bg);
+    text(g, 'STEP 1 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, 'connecting to', 160, 92, T.small, T.dim, T.bg, MC);
+    text(g, 'HomeNet', 160, 120, T.title, T.text, T.bg, MC);
+    text(g, '..', 160, 156, T.small, T.accent, T.bg, MC);
+  }
+
+  function address(g, T) {
+    g.fillScreen(T.bg);
+    text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, 'On your computer, open', 160, 38, T.small, T.dim, T.bg, TC);
+    text(g, HOST, 160, 58, T.stat, T.text, T.bg, TC);
+    text(g, `or ${IP}`, 160, 88, T.small, T.dim, T.bg, TC);
+    text(g, 'and enter this code', 24, 132, T.small, T.dim, T.bg, TL);
+    text(g, '4827', 24, 154, T.headline, T.text, T.bg, TL);
+    window.QR.drawQR(g, `http://${HOST}`, 196, 122, 108, true);
+  }
+
+  function checking(g, T) {
+    g.fillScreen(T.bg);
+    text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, 'Checking token', 160, 112, T.title, T.text, T.bg, MC);
+    text(g, '..', 160, 150, T.small, T.accent, T.bg, MC);
+  }
+
+  function wifiFailed(g, T) {
+    g.fillScreen(T.bg);
+    text(g, 'STEP 1 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, "Couldn't join HomeNet", 160, 76, T.stat, T.crit, T.bg, TC);
+    text(g, 'Check the password on your phone', 160, 108, T.small, T.text, T.bg, TC);
+    text(g, 'No page? Open 192.168.4.1', 160, 206, T.small, T.dim, T.bg, TC);
+  }
+
+  // Only the WiFi step runs, so it isn't numbered.
+  const rejoin = (g, T) => join(g, T, 'RECONNECT WIFI');
+
+  window.STORY = { join, rejoin, joined, joining, address, checking, wifiFailed };
+})();
