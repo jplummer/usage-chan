@@ -137,7 +137,8 @@
     pinCells.push({ c: cell($('pingrid'), 'keypad, first sketch'), fn: VARIANTS.pinKeypad, f });
   }
   const INTS = [['boot', SCREENS.boot], ['setup', SCREENS.setup], ['connecting', SCREENS.connecting],
-                ['lockout', SCREENS.lockout], ['error', SCREENS.error]];
+                ['lockout', SCREENS.lockout],
+                ['lockout, reset held', (g, T, s) => SCREENS.lockout(g, T, { ...s, attempt: 5, lockSec: 80, heldMs: 2300 })], ['error', SCREENS.error]];
   for (const f of ['Font2', 'cand']) for (const [n, fn] of INTS)
     intCells.push({ c: cell($('intgrid'), n), f, fn });
   for (const [f, fn] of SMALL) specCells.push({ c: cell($('specgrid'), fn), f });

@@ -35,7 +35,11 @@
 
 // ── Security ─────────────────────────────────────────────
 #define MAX_PIN_ATTEMPTS        10
-#define LOCKOUT_BASE_SEC        60       // doubles each failure
+#define LOCKOUT_BASE_SEC        5        // doubles each failure
+#define LOCKOUT_RESET_AT        3        // failures before the screen offers a factory reset
+#define RESET_HOLD_MS           5000     // how long its button must be held
+#define RESET_HOLD_GRACE_MS     200      // a dropped touch reading shorter than this is not a release
+#define LOCKOUT_WIPE_NOTE_AT    5        // failures before it warns about the wipe
 #define KDF_ROUNDS              10000
 
 // ── Display ──────────────────────────────────────────────

@@ -24,6 +24,7 @@ Nothing is blocked. The next few moves are small and listed below.
 
 ### Next up
 
+- [ ] **Try the lockout screen's reset on the device.** Miss the PIN three times, hold the button for two seconds, and let go: the lockout clock should come back and nothing should be lost. Then do the full five-second hold when a fresh token from `claude setup-token` is ready, because it erases everything.
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled — right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
 - [ ] **Move the signal glyph to the menu.** Its job on the dashboard was the alarm, and the refresh indicator took that over. Decide what takes the middle circle — service status and the parked week strip are both looking for a home.
 - [ ] **Tune the control column.** The glyphs are on the device and the colour is one constant, `C_CTRL`. Decide bars or dots, ghosted or absent, and how far down `C_CTRL` should go.

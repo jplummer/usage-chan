@@ -9,16 +9,13 @@
  *
  * Controls. The board's physical buttons are reset (invisible to firmware) and
  * soft power (M5.BtnPWR, unused so far), so everything happens on the panel.
- * Two input styles coexist deliberately:
  *
- *   Boot uses BtnA/B — M5Unified's synthesised zones along the bottom 36px,
- *   unlabelled.
- *     Boot        hold left + middle for 2s = factory reset (wipes NVS)
- *
- *   PIN entry, dashboard and menu read RAW touch coordinates, so the keypad
- *   gets ten real targets, the menu button is a real target, and there is no
- *   permanent button strip eating 36 pixels.
+ *   Every screen reads RAW touch coordinates, so the keypad gets ten real
+ *   targets, the menu button is a real target, and there is no permanent
+ *   button strip eating 36 pixels.
  *     PIN entry   a 3x4 keypad; the fourth digit submits
+ *     Lockout     from the third wrong PIN, hold the button for 5s = factory
+ *                 reset (wipes NVS)
  *     Dashboard   tap the menu button (top right) = open menu
  *     Menu        tap a brightness dot = set · tap the X or outside the row = close
  */
@@ -161,6 +158,56 @@ static void requestRefresh() {
     fetcherRequest();
 }
 
+// ── Lockout. Counts down, and from the third failure offers a factory reset. ──
+static void lockoutPhase(int attempts, int lockSec) {
+    const bool canReset = attempts >= LOCKOUT_RESET_AT;
+    const uint32_t startMs = millis();
+    uint32_t holdStartMs = 0, lastTouchMs = 0, lastDrawMs = 0;
+    bool holding = false;
+    int  shown = -1;
+
+    uiLockoutStatic(attempts, MAX_PIN_ATTEMPTS, lockSec);
+    while (true) {
+        halUpdate();
+        const uint32_t now = millis();
+
+        if (canReset) {
+            // The touch has to start on the button as well as be on it, so a
+            // finger sliding across the screen cannot begin a wipe.
+            bool touching = false;
+            if (M5.Touch.getCount()) {
+                auto t = M5.Touch.getDetail(0);
+                touching = t.isPressed() && uiLockoutResetAt(t.x, t.y)
+                                         && uiLockoutResetAt(t.base_x, t.base_y);
+            }
+            if (touching) {
+                lastTouchMs = now;
+                if (!holding) { holding = true; holdStartMs = now; lastDrawMs = 0; }
+                if (now - holdStartMs >= RESET_HOLD_MS) {
+                    settingsWipeAll();
+                    uiError("ERASED", "Restarting...");
+                    delay(2000);
+                    ESP.restart();
+                }
+            } else if (holding && now - lastTouchMs > RESET_HOLD_GRACE_MS) {
+                holding = false;
+                uiLockoutHold(-1);
+                shown = -1;   // redraw the clock the countdown replaced
+            }
+            if (holding && now - lastDrawMs >= 50) {
+                lastDrawMs = now;
+                uiLockoutHold(now - holdStartMs);
+            }
+        }
+
+        // A hold in progress outlasts the lockout; the keypad waits for it.
+        int left = lockSec - (int)((now - startMs) / 1000);
+        if (left <= 0 && !holding) return;
+        if (!holding && left != shown) { shown = left; uiLockoutTick(left); }
+        delay(10);
+    }
+}
+
 // ── PIN + decrypt. Ten failures wipe the credentials. ─────
 static void unlockPhase(int progressPct) {
     uiBootProgress(progressPct, "Enter PIN...");
@@ -182,11 +229,7 @@ static void unlockPhase(int progressPct) {
 
         int lockSec = LOCKOUT_BASE_SEC * (1 << (attempts - 1));
         if (lockSec > 3600) lockSec = 3600;
-        uiLockoutStatic(attempts, MAX_PIN_ATTEMPTS, lockSec);
-        for (int s = lockSec; s > 0; s--) {
-            uiLockoutTick(s);
-            delay(1000);
-        }
+        lockoutPhase(attempts, lockSec);
     }
     g_unlocked = true;
 
@@ -202,26 +245,6 @@ void setup() {
 
     uiBootProgress(10, "Initializing...");
     delay(300);
-
-    // Factory reset needs both zones held for a full 2s. A single snapshot
-    // would fire on a stray touch during boot.
-    halUpdate();
-    if (halBtnAIsPressed() && halBtnBIsPressed()) {
-        uiBootProgress(30, "Hold to reset...");
-        bool held = true;
-        for (int i = 0; i < 20 && held; i++) {
-            delay(100);
-            halUpdate();
-            if (!halBtnAIsPressed() || !halBtnBIsPressed()) held = false;
-        }
-        if (held) {
-            uiBootProgress(40, "Factory reset...");
-            settingsWipeAll();
-            uiError("NVS WIPED", "Rebooting...");
-            delay(2000);
-            ESP.restart();
-        }
-    }
 
     uiBootProgress(30, "Checking config...");
     if (!settingsIsProvisioned()) {
@@ -273,8 +296,8 @@ void loop() {
     fetcherSnapshot(g_usage, g_lastFetchMs);
 
     // ── Touch ──────────────────────────────────────────
-    // Raw coordinates, not BtnA/B/C. The synthesised buttons still exist for
-    // the PIN screen; the dashboard and menu read taps directly. The dashboard
+    // Raw coordinates, not BtnA/B/C. The synthesised buttons still exist but
+    // nothing reads them; the dashboard and menu read taps directly. The dashboard
     // has exactly one target, the menu button at the top of the control
     // column, and the menu closes on a tap outside its rows -- which is what a
     // tap on its X is, since the X sits above them.

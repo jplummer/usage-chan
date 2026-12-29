@@ -76,8 +76,8 @@ Two columns filling from the bottom – a wide one for the window that binds, us
 | Upload dies at "Changing baud rate" | A stale `upload_speed` on a native-USB board. Nothing was written; reset and see [`flashing.md`](flashing.md) |
 | "WIFI FAILED", then the setup network reappears | Wrong password, or a 5 GHz network. The device falls back to a WiFi-only portal that keeps your token |
 | `API not answering` over the dashboard | Three fetches failed in a row. The serial log's `[FETCH]` line says why: `auth_failed` is a rejected token, most likely expired (tokens last a year); `no_usage_h_200` means this plan publishes no usage headers, expected on Enterprise and API-billed accounts |
-| Wrong PIN | Lockout doubles from 60s. **Ten wrong attempts wipes the credentials** |
+| Wrong PIN | Lockout starts at 5s and doubles with each failure. **Ten wrong attempts wipes the credentials** |
 
 ## Starting over
 
-Hold the **bottom-left and bottom-middle** of the screen for two seconds during boot. That wipes stored settings — WiFi, token, preferences — and returns you to step 2. The firmware is untouched.
+Get the PIN wrong three times, on purpose if you know it, then hold **Hold to erase and reset** on the lockout screen for five seconds. A countdown runs above the button as you hold; let go to cancel. Getting there takes about 15 seconds of lockouts. That wipes stored settings — WiFi, token, preferences — and returns you to step 2. The firmware is untouched.

@@ -145,7 +145,6 @@ Each state's name is written to the serial log as it appears (`[TEST] 5/9 5-hour
 
 Two ways out, in increasing severity:
 
-- **Wrong PIN, or want to re-provision.** Hold the bottom-left and bottom-middle
-of the screen for 2 seconds during boot. That wipes NVS — WiFi credentials, encrypted token, preferences — and returns you to the setup portal. Flash is untouched.
+- **Wrong PIN, or want to re-provision.** Get the PIN wrong three times, then hold the button on the lockout screen for five seconds. That wipes NVS — WiFi credentials, encrypted token, preferences — and returns you to the setup portal. Flash is untouched.
 - **Want the Stack-Chan back.** Restore the backup with the `write_flash`
 command above, or reflash M5Stack's published image.

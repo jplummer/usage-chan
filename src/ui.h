@@ -27,6 +27,11 @@ void uiPinScreen(int entered, int pressed = -1);
 int uiPinKeyAt(int x, int y);
 void uiLockoutStatic(int attempts, int maxAttempts, int lockoutSec);
 void uiLockoutTick(int secondsLeft);
+// The factory reset button, drawn from the third failure on. `heldMs` is how
+// long it has been held, and takes over the clock's place on screen; -1 on
+// release gives it back, and needs a uiLockoutTick() after it.
+void uiLockoutHold(int heldMs);
+bool uiLockoutResetAt(int x, int y);
 
 // How long the failed-refresh mark holds the circle before the countdown to
 // the retry takes it back.

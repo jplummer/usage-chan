@@ -635,6 +635,14 @@ Keys are 96x46, three across and four down. 46px is about 7.3mm, which is the si
 
 **No digit is ever shown.** Four dots fill as the digits land. The old screen had to show the digit being edited, because with a +1 button there was no other way to know what you were dialling. That was a workaround leaking into the display, not a decision, and it goes away with the mechanism that forced it.
 
+## Factory reset moved to the lockout screen
+
+**2026-12-29.** Reset used to mean holding two unmarked zones while the device booted. Jon tried it and got the PIN screen every time. The firmware looked for the fingers once, about 0.3s after the hardware came up, and one missed reading skipped the reset. Why that reading misses fingers already on the glass was not established.
+
+The person who needs a reset has usually forgotten the PIN, so the control now appears on the lockout screen from the third miss. One or two misses are probably typos. Someone who knows the PIN and wants a reset misses it three times on purpose, about 15 seconds of lockouts.
+
+It takes a five-second hold. While it is held, a red countdown and progress bar replace the lockout clock, so the screen shows what is about to happen and how long is left to change your mind. Letting go cancels. The first version put the progress inside the button, where the finger covers it. The lockout now starts at five seconds instead of 60, still doubling, and ten misses still wipe the device.
+
 ## Touch targets need ~7mm
 
 34px rows on this panel are about 5.4mm at ~160 px/inch, and were unreliable to hit. 46px is ~7.3mm and works.

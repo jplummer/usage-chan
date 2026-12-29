@@ -780,12 +780,37 @@
     g.drawString('.'.repeat(((s.attempt | 0) % 3) + 1), 160, 156);
   }
 
+  // `s.heldMs` is how long the reset button has been held, or absent for idle.
   function lockout(g, T, s) {
+    const attempt = s.attempt || 2, held = attempt >= 3 && s.heldMs >= 0;
     g.fillScreen(T.bg);
-    g.setFont(T.small); g.setTextDatum(TC); g.setTextColor(T.crit, T.bg);
-    g.drawString('WRONG PIN', 160, 40);
+    g.setFont(T.stat); g.setTextDatum(TC); g.setTextColor(T.crit, T.bg);
+    g.drawString('WRONG PIN', 160, 34);
+    g.setFont(T.small);
     g.setTextColor(T.dim, T.bg);
-    g.drawString(`attempt ${s.attempt || 2} of 10`, 160, 66);
+    g.drawString(`attempt ${attempt} of 10`, 160, 66);
+    if (attempt >= 5) {
+      const left = 10 - attempt;
+      g.setTextColor(T.crit, T.bg);
+      g.drawString(`${left} more wrong PIN${left === 1 ? ' erases' : 's erase'} all settings`, 160, 86);
+    }
+    if (attempt >= 3) {
+      g.fillRoundRect(40, 188, 240, 46, 8, held ? 0x7A2420 : T.card);
+      g.setTextDatum(MC); g.setTextColor(T.text);
+      g.drawString(held ? 'Let go to cancel' : 'Hold to erase and reset', 160, 211);
+      g.setTextDatum(TC);
+    }
+    if (held) {
+      const HOLD = 5000, ms = Math.min(s.heldMs, HOLD);
+      g.setTextColor(T.crit, T.bg);
+      g.drawString('erasing in', 160, 108);
+      g.setFont(T.headline);
+      g.drawString(String(Math.max(1, Math.ceil((HOLD - ms) / 1000))), 160, 126);
+      g.fillRect(40, 170, 240, 8, T.card);
+      g.fillRect(40, 170, (240 * ms / HOLD) | 0, 8, T.crit);
+      return;
+    }
+    g.setTextColor(T.dim, T.bg);
     g.drawString('locked for', 160, 108);
     const sec = s.lockSec == null ? 97 : s.lockSec;
     g.setFont(T.headline); g.setTextColor(T.text, T.bg);

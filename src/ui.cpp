@@ -749,8 +749,7 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
     }
 }
 
-// The bottom strip. Only boot still reads BtnA/B/C (factory reset), and it
-// draws no labels. The dashboard has none: it reads raw taps, so it needs no
+// The bottom strip. Nothing reads BtnA/B/C any more. The dashboard has no strip: it reads raw taps, so it needs no
 // permanent legend and gets those 36 pixels back.
 // The bottom strip's labels. Nothing calls it now that the PIN screen has a
 // keypad -- kept because the setup and error screens may want it back, and
@@ -962,18 +961,81 @@ void uiPinScreen(int entered, int pressed) {
     flush();
 }
 
-void uiLockoutStatic(int attempts, int maxAttempts, int lockoutSec) {
-    g->fillScreen(C_BG);
+// The factory reset button. 46px tall like the keypad's keys, and clear of the
+// band uiLockoutTick() repaints (y 130 to 182).
+static constexpr int RESET_X = 40, RESET_Y = 188, RESET_W = 240, RESET_H = 46;
+
+bool uiLockoutResetAt(int tx, int ty) {
+    return tx >= RESET_X && tx < RESET_X + RESET_W && ty >= RESET_Y && ty < RESET_Y + RESET_H;
+}
+
+static void drawResetButton(bool held) {
+    // Darker than C_CRIT so the label stays readable on top of it.
+    g->fillRoundRect(RESET_X, RESET_Y, RESET_W, RESET_H, 8,
+                     held ? lcd.color565(0x7A, 0x24, 0x20) : C_CARD);
+    g->setFont(&fonts::Font2);
+    g->setTextDatum(middle_center);
+    g->setTextColor(C_TEXT);
+    g->drawString(held ? "Let go to cancel" : "Hold to erase and reset",
+                  SCREEN_W / 2, RESET_Y + RESET_H / 2);
+}
+
+// The label and number in the middle of the screen: the lockout clock, or the
+// erase countdown while the reset button is held.
+static void drawLockoutLabel(const char* label, uint16_t col) {
+    g->fillRect(0, 106, SCREEN_W, 76, C_BG);
     g->setFont(&fonts::Font2);
     g->setTextDatum(top_center);
+    g->setTextColor(col, C_BG);
+    g->drawString(label, SCREEN_W / 2, 108);
+}
+
+void uiLockoutHold(int heldMs) {
+    if (heldMs < 0) {
+        // No flush: the caller's next uiLockoutTick() puts the clock back and
+        // shows both at once.
+        drawLockoutLabel("locked for", C_DIM);
+        drawResetButton(false);
+        return;
+    }
+    if (heldMs > RESET_HOLD_MS) heldMs = RESET_HOLD_MS;
+
+    // The progress sits above the button because the finger covers the button.
+    drawLockoutLabel("erasing in", C_CRIT);
+    const int left = (RESET_HOLD_MS - heldMs + 999) / 1000;
+    char s[8];
+    snprintf(s, sizeof(s), "%d", left < 1 ? 1 : left);
+    g->setFont(&fonts::FreeSansBold24pt7b);
+    g->drawString(s, SCREEN_W / 2, 126);
+    g->fillRect(RESET_X, 170, RESET_W, 8, C_CARD);
+    g->fillRect(RESET_X, 170, RESET_W * heldMs / RESET_HOLD_MS, 8, C_CRIT);
+    drawResetButton(true);
+    flush();
+}
+
+void uiLockoutStatic(int attempts, int maxAttempts, int lockoutSec) {
+    g->fillScreen(C_BG);
+    g->setFont(&fonts::FreeSansBold12pt7b);
+    g->setTextDatum(top_center);
     g->setTextColor(C_CRIT, C_BG);
-    g->drawString("WRONG PIN", SCREEN_W / 2, 40);
+    g->drawString("WRONG PIN", SCREEN_W / 2, 34);
+    g->setFont(&fonts::Font2);
 
     char s[48];
     snprintf(s, sizeof(s), "attempt %d of %d", attempts, maxAttempts);
     g->setTextColor(C_DIM, C_BG);
     g->drawString(s, SCREEN_W / 2, 66);
     g->drawString("locked for", SCREEN_W / 2, 108);
+
+    if (attempts >= LOCKOUT_WIPE_NOTE_AT) {
+        const int left = maxAttempts - attempts;
+        snprintf(s, sizeof(s), "%d more wrong PIN%s all settings",
+                 left, left == 1 ? " erases" : "s erase");
+        g->setTextColor(C_CRIT, C_BG);
+        g->drawString(s, SCREEN_W / 2, 86);
+    }
+    // One or two misses are probably typos, so the way out waits for the third.
+    if (attempts >= LOCKOUT_RESET_AT) drawResetButton(false);
     flush();
 }
 

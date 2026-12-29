@@ -36,9 +36,9 @@ The menu has one row, Brightness: five dots at the right end, tap one. Refresh i
 
 The row is 46 pixels tall because 34-pixel rows were too small to hit reliably — this panel is around 160 px/inch, so that is about 5.4mm against the 7mm a fingertip wants. It starts 56 pixels down so that the X keeps the same touch zone the menu button has.
 
-**PIN entry is a keypad.** Ten keys in the usual phone layout, with backspace at bottom right. Four dots fill as digits land and no digit is ever shown; the fourth digit submits, so there's no confirm key. A wrong PIN locks entry for a minute, and the lockout doubles with each failure, up to an hour. Ten wrong PINs wipe the stored credentials.
+**PIN entry is a keypad.** Ten keys in the usual phone layout, with backspace at bottom right. Four dots fill as digits land and no digit is ever shown; the fourth digit submits, so there's no confirm key. A wrong PIN locks entry for five seconds, and the lockout doubles with each failure, up to about 21 minutes after the ninth. Ten wrong PINs wipe the stored credentials. From the third miss the lockout screen offers a factory reset, and from the fifth it counts down the tries left before the wipe.
 
-**Factory reset still uses touch zones:** hold the bottom-left and bottom-middle thirds of the screen (the bottom 36 pixels) for two seconds while the device boots. Nothing on screen marks them anymore.
+**Factory reset is on the lockout screen:** get the PIN wrong three times, then hold the button on the lockout screen for five seconds. A red countdown and progress bar replace the clock as you hold. Let go before it finishes and nothing happens.
 
 Brightness is chosen from five dots, the live one filled, and the choice survives a reboot. There is no off. Earlier firmware had one, and because brightness is persisted, a device that stored it booted dark forever with no visible way back: indistinguishable from broken hardware. The lowest dot is dim, not dark.
 
@@ -111,4 +111,4 @@ Not oversights — these are decisions, recorded in `docs/design-decisions.md`.
 
 ## Getting back to a clean state
 
-Hold the bottom-left and bottom-middle thirds of the screen for two seconds during boot – nothing on screen marks them. Wipes WiFi credentials, the encrypted token, and preferences. The firmware stays. You will need your token again.
+Get the PIN wrong three times, then hold **Hold to erase and reset** on the lockout screen for five seconds. Wipes WiFi credentials, the encrypted token, and preferences. The firmware stays. You will need your token again.

@@ -56,9 +56,9 @@ the decryption key and is not stored anywhere, so forgetting it means a factory 
 
 **Tap anywhere on the dashboard** to open the menu; tap outside its rows to close.
 
-**The PIN screen is a keypad.** Four dots fill as you type, no digit is ever shown, and the fourth digit submits, so there's no confirm key. A wrong PIN locks entry for a minute, doubling with each failure; ten wrong PINs wipe the stored credentials.
+**The PIN screen is a keypad.** Four dots fill as you type, no digit is ever shown, and the fourth digit submits, so there's no confirm key. A wrong PIN locks entry for five seconds, doubling with each failure; ten wrong PINs wipe the stored credentials.
 
-**Factory reset:** hold the bottom-left and bottom-middle thirds of the screen (the bottom 36 pixels) for two seconds while the device boots. Nothing on screen marks these zones anymore.
+**Factory reset:** get the PIN wrong three times, then hold the button on the lockout screen for five seconds. A countdown runs above the button as you hold; let go to cancel.
 
 [`docs/using.md`](docs/using.md) covers everything on the screen and what to do when something is wrong.
 
