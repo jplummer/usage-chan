@@ -651,7 +651,9 @@ Five comfortable rows do not fit 240px and four do, so the menu lost a row rathe
 
 **Color links words to their bar.** A bar ahead of pace is orange or red, and its amount takes that color. A green bar's amount stays white, so color on text always means something is off.
 
-**The bars run to row 240.** The 16px strip under the old 224px track was a home for the reset line and the straddling token. The reset line moved down to y=224 and the token moved inside the bar's end, since half of a straddling one would be off the panel. Not yet confirmed on the device: whether the bezel covers the last rows. The `stackchan-test` build exists to check that, and to show the extra-usage states, which nobody had seen on the panel.
+**The bars run to row 240.** The 16px strip under the old 224px track was a home for the reset line and the straddling token. The reset line moved down to y=224 and the token moved inside the bar's end, since half of a straddling one would be off the panel. Confirmed on the device 2026-12-29 with the `stackchan-test` build: the bezel covers none of the last rows, and the `$` can be read on its blue fill.
+
+**The captions went to the ceiling.** 2026-12-29. The bars ran the full height, but the titles still started at y=8 while the reset times sat on the last rows. Titles moved to y=0 and the headline to y=21, with the lines under them following, so the lettering keeps the same three-pixel margin at the top of the panel as at the bottom.
 
 ## Open questions
 

@@ -342,7 +342,7 @@ static constexpr int V5_X       = 123, V5_W  = 48;   // wide column: 5-hour
 static constexpr int V5_TEXT_X  = 178;                // wide column's text, left-aligned
 static constexpr int V7_TEXT_R  = 84;                 // thin column's text, right-aligned to this x
 static constexpr int V_CTRL_X   = 278, V_CTRL_W = 42;
-static constexpr int V_TITLE_Y  = 8, V_HEAD_Y = 29, V_FOOT_Y = 224;
+static constexpr int V_TITLE_Y  = 0, V_HEAD_Y = 21, V_FOOT_Y = 224;
 static constexpr int V_SUB_Y    = V_TITLE_Y + 18;   // thin column's amount line
 // The headline sits 2px left of the other rows: Sans Bold carries more left
 // bearing than Font2, so matching the box edges leaves the stems misaligned.
