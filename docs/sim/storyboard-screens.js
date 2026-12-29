@@ -19,16 +19,35 @@
     g.fillRect(0, 0, 206, 240, 0xFFFFFF);
     window.QR.drawQR(g, `WIFI:T:WPA;S:${AP};P:${PASS};;`, 16, 33, 174, false);
     text(g, title, 212, 10, T.small, T.accent, T.bg, TL);
-    text(g, 'Scan with', 212, 44, T.small, T.text, T.bg, TL);
-    text(g, 'your phone', 212, 62, T.small, T.text, T.bg, TL);
-    text(g, 'or join', 212, 116, T.small, T.dim, T.bg, TL);
-    text(g, AP, 212, 134, T.small, T.text, T.bg, TL);
-    text(g, 'password', 212, 170, T.small, T.dim, T.bg, TL);
-    text(g, PASS, 212, 188, T.small, T.text, T.bg, TL);
+    text(g, "Scan with your", 212, 36, T.small, T.text, T.bg, TL);
+    text(g, "phone's Camera", 212, 52, T.small, T.text, T.bg, TL);
+    text(g, "app. Tap Join", 212, 68, T.small, T.text, T.bg, TL);
+    text(g, "once.", 212, 84, T.small, T.text, T.bg, TL);
+    text(g, "Keep the camera", 212, 108, T.small, T.text, T.bg, TL);
+    text(g, "here for a", 212, 124, T.small, T.text, T.bg, TL);
+    text(g, "second code.", 212, 140, T.small, T.text, T.bg, TL);
+    text(g, "or join", 212, 158, T.small, T.dim, T.bg, TL);
+    text(g, AP, 212, 174, T.small, T.text, T.bg, TL);
+    text(g, 'password', 212, 196, T.small, T.dim, T.bg, TL);
+    text(g, PASS, 212, 212, T.small, T.text, T.bg, TL);
   }
 
-  // The device can tell when a phone has joined, so the address only shows up
-  // once it is useful.
+  // As soon as the phone joins. The captive portal can't be relied on, and the
+  // camera is still aimed here. The white panel changes sides so the second
+  // code doesn't look like the first.
+  function openPage(g, T) {
+    g.fillScreen(T.bg);
+    g.fillRect(114, 0, 206, 240, 0xFFFFFF);
+    window.QR.drawQR(g, 'http://192.168.4.1', 129, 32, 175, false);
+    text(g, 'CONNECTED', 8, 10, T.small, T.accent, T.bg, TL);
+    text(g, "Now scan this", 8, 44, T.small, T.text, T.bg, TL);
+    text(g, "to open the", 8, 62, T.small, T.text, T.bg, TL);
+    text(g, "setup page.", 8, 80, T.small, T.text, T.bg, TL);
+    text(g, "or open", 8, 134, T.small, T.dim, T.bg, TL);
+    text(g, "192.168.4.1", 8, 152, T.small, T.text, T.bg, TL);
+  }
+
+  // Once the page has loaded.
   function joined(g, T) {
     g.fillScreen(T.bg);
     text(g, 'STEP 1 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
@@ -82,5 +101,5 @@
   // Only the WiFi step runs, so it isn't numbered.
   const rejoin = (g, T) => join(g, T, 'RECONNECT WIFI');
 
-  window.STORY = { join, rejoin, joined, joining, address, waiting, checking, wifiFailed };
+  window.STORY = { join, rejoin, openPage, joined, joining, address, waiting, checking, wifiFailed };
 })();

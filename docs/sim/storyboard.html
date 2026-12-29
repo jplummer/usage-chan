@@ -42,7 +42,7 @@
   <header>
     <div class="eyebrow">usage-chan · storyboard · proposed, not built</div>
     <h1>Setting up in two steps</h1>
-    <p class="lede">WiFi first, in the captive portal. Token second, in a normal browser with the internet working. Today one form asks for both while you're offline in the captive portal.</p>
+    <p class="lede">WiFi first, on the phone. Token second, in a normal browser with the internet working. Today one form asks for both while you're offline in the captive portal.</p>
   </header>
   <main id="story"></main>
   <section>
@@ -57,7 +57,8 @@
     </dl>
     <h2>Still to test on the device</h2>
     <dl>
-      <div><dt>Does the page survive the phone dropping off?</dt><dd>The device has one radio, so its setup network moves to your router's channel when it joins. September's setup work reasoned that the phone rejoins by itself and the page keeps its contents, and tried that against a mock. No record of a hardware test was found. A captive portal window may close where a browser tab wouldn't.</dd></div>
+      <div><dt>Does the page survive the phone dropping off?</dt><dd>The device has one radio, so its setup network moves to your router's channel when it joins. Yes on an iPhone, 2026-12-29: channel 1 to 11, the phone dropped once, and the page never reloaded, with a right password and a wrong one. A wrong password took 7 seconds to report. Android is untested.</dd></div>
+      <div><dt>Is scanning twice clear?</dt><dd>The captive portal is unpredictable on an iPhone. With Camera open it failed to appear in one run, and in the next it opened just before the second code could be tapped. Both lead to the same page, so the device offers the code and either one can win. The WiFi join was tested in the captive portal; it needs a run with the page open in Safari.</dd></div>
       <div><dt>Does the QR code scan with less white around it?</dt><dd>The sides have about 2.7 modules of white. The spec asks for four.</dd></div>
     </dl>
     <h2>Still to decide</h2>
@@ -80,15 +81,17 @@
 
   const FRAMES = [
     { part: 'Step 1 · WiFi, on your phone' },
-    { t: 'Scan the code', p: 'The phone joins the device\'s own network. Nothing to type. The name and password are there for a computer or an older phone.',
+    { t: 'Scan the code', p: 'The phone joins the device\'s own network. Nothing to type. The device asks you to keep the camera there, because a second code is coming. The name and password are there for a computer or an older phone.',
       d: STORY.join, on: 'Phone camera', o: phone('<div class="cam"><i></i><span>Join "UsageChan-A3F2"</span></div>') },
-    { t: 'Pick your WiFi', p: 'The captive portal opens by itself. It asks only for things you already know, so there\'s no reason to leave it. The device lists the networks it can hear.',
-      d: STORY.joined, on: 'Phone, captive portal', o: sheet('<b>Connect to your WiFi</b><div class="f on">HomeNet</div><div class="f">HomeNet-Guest</div><div class="f">Other network</div><div class="lbl">Password</div><div class="f">••••••••••</div><div class="btn">Connect</div>') },
+    { t: 'Scan the second code', p: 'As soon as the phone joins, the device shows a code for the setup page. The camera is still pointed at it. If the captive portal opens first, that works too.',
+      d: STORY.openPage, on: 'Phone camera', o: phone('<div class="cam"><i></i><span>Open 192.168.4.1</span></div>') },
+    { t: 'Pick your WiFi', p: 'The page asks only for things you already know, so there\'s no reason to leave it. The device lists the networks it can hear.',
+      d: STORY.joined, on: 'Phone, setup page', o: sheet('<b>Connect to your WiFi</b><div class="f on">HomeNet</div><div class="f">HomeNet-Guest</div><div class="f">Other network</div><div class="lbl">Password</div><div class="f">••••••••••</div><div class="btn">Connect</div>') },
     { t: 'The device joins', p: 'The phone may drop off for a few seconds. The page stays open and keeps asking until it has an answer.',
-      d: STORY.joining, on: 'Phone, captive portal', o: sheet('<b>Connecting to HomeNet</b><div>Your phone may lose this network for a few seconds. Keep this page open.</div>') },
+      d: STORY.joining, on: 'Phone, setup page', o: sheet('<b>Connecting to HomeNet</b><div>Your phone may lose this network for a few seconds. Keep this page open.</div>') },
     { part: 'Step 2 · Token, in a normal browser' },
-    { t: 'Open the address', p: 'The captive portal is finished. This is a normal page on your home network, with the internet working. Use whichever has your token: the computer you run Claude Code on, or a phone with a password manager.',
-      d: STORY.address, on: 'Phone, captive portal, last page', o: sheet('<b>Connected to HomeNet</b><div>Next, open this on your computer or phone:</div><div class="f on">usage-chan.local</div><div>It\'s on the device\'s screen too.</div>') },
+    { t: 'Open the address', p: 'The setup page on the phone is finished. This is a normal page on your home network, with the internet working. Use whichever has your token: the computer you run Claude Code on, or a phone with a password manager.',
+      d: STORY.address, on: 'Phone, setup page, last page', o: sheet('<b>Connected to HomeNet</b><div>Next, open this on your computer or phone:</div><div class="f on">usage-chan.local</div><div>It\'s on the device\'s screen too.</div>') },
     { t: 'Paste the token and choose a PIN', p: 'You can leave this page, run the command, or open your password manager, and come back. The device sees that the page is open and stops showing the address.',
       d: STORY.waiting, on: 'Computer, terminal and normal browser', o: '<div class="term">$ claude setup-token<br>sk-ant-oat01-…</div>' + mac('<b>Connect your Claude account</b><div>Run <code>claude setup-token</code> in a terminal, then paste the result.</div><div class="lbl">Token</div><div class="f on">sk-ant-oat01-…</div><div class="lbl">Choose a 4-digit PIN</div><div class="f">••••</div><div>The PIN encrypts your token on the device. You\'ll enter it each time the device restarts. It isn\'t stored, so if you forget it you\'ll need to set up again.</div><div class="btn">Save token</div>') },
     { t: 'The device checks it', p: 'It makes one real request, so a bad token shows up now, beside the field where you can fix it.',
@@ -98,7 +101,9 @@
     { t: 'Done', p: 'Straight to the dashboard, with no restart.', d: dash, on: 'Nothing left to do here', o: '<div class="away">The page has already sent you to the device.</div>' },
   ];
   const WRONG = [
-    { t: 'Wrong WiFi password', d: STORY.wifiFailed, p: 'The device tries several times before saying so, because it has reported a false password failure before. The captive portal stays connected in this case, keeps the network you picked, and asks for the password again.' },
+    { t: 'Wrong WiFi password', d: STORY.wifiFailed, p: 'The device tries several times before saying so, because it has reported a false password failure before. The page stays open, keeps the network you picked, and asks for the password again.' },
+    { t: 'The phone goes back to home WiFi', d: STORY.join, p: 'This can happen if you leave the setup page partway, perhaps to look up the WiFi password. When the device sees the phone has gone, it shows the first code again. The network you picked is remembered.' },
+    { t: 'The phone says it failed to join', d: STORY.openPage, p: 'Code Scanner can read the first code twice and try to join twice. The first try worked, so the device is already showing the second code.' },
     { t: 'The token is rejected', d: STORY.waiting, p: 'The page says so beside the token field: "Claude didn\'t accept this token. Run claude setup-token again and paste the new one." If Claude is only rate-limiting, it says that and lets you save.' },
     { t: 'Power lost between steps', d: STORY.address, p: 'Your WiFi is already saved, so the device comes back at step 2.' },
     { t: 'Your WiFi changes later', d: STORY.rejoin, p: 'Only the WiFi step runs. The token and PIN are kept, as they are today.' },

@@ -12,7 +12,7 @@ SIM_PORT ?= 8791
 
 # Phony matters here: build/ is a real directory, and without this line
 # `make build` would see it and report nothing to do.
-.PHONY: help build flash flash-test watch sim check-port
+.PHONY: help build flash flash-test setup-test watch sim check-port
 
 help: ## List these commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-11s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -25,6 +25,9 @@ flash: check-port ## Compile and flash the device
 
 flash-test: check-port ## Flash the test build, which cycles canned readings
 	$(PIO) run -e stackchan-test -t upload
+
+setup-test: check-port ## Flash the setup experiment, to try on a phone
+	$(PIO) run -e setup-test -t upload
 
 watch: ## Show the serial log (Ctrl-C to quit)
 	$(PIO) device monitor -e stackchan
