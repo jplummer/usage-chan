@@ -16,7 +16,7 @@ There is no separate copy of upstream's licence file. MIT asks that the copyrigh
 | `src/certs.cpp`, `src/certs.h` | Root CA bundle for the TLS connection | No |
 | `src/provision.h`, `src/app_state.h` | Portal entry point; the globals shared between `main.cpp` and the portal | No |
 | `src/api.cpp`, `src/api.h` | The HTTPS POST to `api.anthropic.com/v1/messages` and the rate-limit response headers it reads back | **Yes** — also collects `representative-claim`, the server's own answer to which window binds |
-| `src/provision.cpp` | The captive portal: SoftAP, DNS catch-all, setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate |
+| `src/provision.cpp` | The captive portal: SoftAP, DNS catch-all, setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate. After saving, the form gives way to what to do next on the device, and a dropped connection no longer reports success |
 | `src/settings.cpp`, `src/settings.h` | NVS reads and writes, the timezone helper, the hostname slug | **Yes** — an out-of-range `poll_sec` falls back to the default rather than clamping to the floor; `Settings` gains a `tzSet` flag |
 
 **Changes are kept minimal on purpose**, so a `diff` against upstream stays readable and a fix over there can be pulled in cheaply. Four files have diverged and each says so in its own header, at the point of the change; the rest are byte-identical below the SPDX block.

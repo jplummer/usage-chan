@@ -53,7 +53,7 @@ Join it from a phone or laptop. A captive portal should open by itself. If it do
 | Screen brightness | Changeable later |
 | Device name | Cosmetic today; will become the device's `.local` hostname when the LAN panel lands |
 
-Submit. The device encrypts the token with your PIN, writes both to flash, and reboots.
+Submit. The device encrypts the token with your PIN, writes the encrypted token to flash, and reboots. The form is replaced by what to do next on the device.
 
 ## 4. Enter the PIN
 

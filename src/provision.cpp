@@ -5,7 +5,9 @@
  * Vendored from claude-usage-stick (github.com/oauramos/claude-usage-stick).
  * Modified: the refresh-interval options were 30/60/120/300 with 60 selected,
  * which both contradicted DEFAULT_POLL_SEC and polled far harder than these
- * endpoints tolerate. Now 120/300/600/900 with 300 selected.
+ * endpoints tolerate. Now 120/300/600/900 with 300 selected. A saved form is
+ * replaced by what happens next on the device, and a dropped connection no
+ * longer reports success.
  *
  * See docs/attribution.md.
  */
@@ -60,6 +62,8 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
   .divider{border-top:1px solid var(--border);margin:12px 0 10px}
   .section-label{font-size:.75em;color:var(--dim);text-transform:uppercase;
                  letter-spacing:1px;margin-bottom:10px}
+  #done ol{margin:0 0 14px;padding-left:22px}
+  #done li{margin-bottom:10px;line-height:1.4}
   .footer{margin-top:14px;text-align:center;font-size:.75em;color:var(--dim)}
   .footer a{color:var(--cyan);text-decoration:none}
 </style>
@@ -96,7 +100,7 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
       <input id="pin" name="pin" type="password" required class="pin-input"
              pattern="\d{4}" minlength="4" maxlength="4" inputmode="numeric"
              autocomplete="off" placeholder="····">
-      <div class="hint">Exactly 4 digits. You'll enter this on device buttons at each boot.</div>
+      <div class="hint">Exactly 4 digits. You'll enter this on the device's keypad at each boot.</div>
       <div class="warn">PIN is never stored anywhere. Forget it = factory reset.</div>
     </div>
 
@@ -132,8 +136,19 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
     </div>
 
     <button type="submit" id="btn">Save & Reboot Device</button>
-    <div id="status"></div>
+    <div id="status" role="status"></div>
   </form>
+
+  <div id="done" hidden>
+    <ol>
+      <li>Wait a few seconds for the keypad to appear.</li>
+      <li>Enter your 4-digit PIN on the device.</li>
+      <li>It joins your WiFi and shows your Claude usage.</li>
+    </ol>
+    <p class="hint">If the device shows its setup network again, it couldn't join your WiFi.
+      Rejoin that network and check the WiFi name and password. Leave the token and PIN empty to keep the ones you just set.</p>
+    <p class="hint">You can close this page. Your phone or computer will leave the setup network by itself.</p>
+  </div>
   <div class="footer">Claude Usage Stick · made by
     <a href="https://github.com/oauramos">@oauramos</a></div>
 </div>
@@ -147,10 +162,23 @@ document.getElementById('f').addEventListener('submit',async(e)=>{
     const r=await fetch('/provision',{method:'POST',
       headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams(new FormData(e.target))});
-    if(r.ok){st.className='ok';st.textContent='Saved! Device rebooting now...';}
+    if(r.ok)showDone();
     else{st.className='err';st.textContent='Error: '+await r.text();btn.disabled=false;}
-  }catch(x){st.className='ok';st.textContent='Device rebooting (connection closed).';}
+  }catch(x){
+    // The answer never arrived, so it may or may not have saved. Keep the form.
+    st.className='err';btn.disabled=false;
+    st.textContent='Lost the connection to the device. If its screen asks for your PIN, setup worked. If not, rejoin its network and save again.';
+  }
 });
+function showDone(){
+  const h=document.querySelector('h1');
+  document.getElementById('f').hidden=true;
+  document.getElementById('done').hidden=false;
+  h.textContent='Saved. Now look at the device';
+  document.querySelector('.sub').textContent='It\'s restarting.';
+  h.tabIndex=-1;h.style.outline='none';h.focus();
+  scrollTo(0,0);
+}
 fetch('/portal-info').then(r=>r.json()).then(i=>{
   if(!i.reconfig)return;
   document.querySelector('h1').textContent='Reconnect WiFi';
