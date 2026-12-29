@@ -5,7 +5,7 @@
 
 # pipx installs pio here, and it may not be on the PATH.
 PIO ?= $(HOME)/.local/bin/pio
-SIM_PORT ?= 8765
+SIM_PORT ?= 8791
 
 # Every pio command names its environment. platformio.ini has two and no
 # default, so a bare `pio run -t upload` flashes both, one after the other.
@@ -30,7 +30,12 @@ watch: ## Show the serial log (Ctrl-C to quit)
 	$(PIO) device monitor -e stackchan
 
 sim: ## Serve the screen simulator (Ctrl-C to quit)
-	@echo "Open http://localhost:$(SIM_PORT)/dashboard.html"
+	@if lsof -nP -iTCP:$(SIM_PORT) -sTCP:LISTEN > /dev/null; then \
+	  echo "Port $(SIM_PORT) is in use. Pick another: make sim SIM_PORT=8792"; \
+	  exit 1; \
+	fi
+	@echo "Dashboard:  http://localhost:$(SIM_PORT)/dashboard.html"
+	@echo "Storyboard: http://localhost:$(SIM_PORT)/storyboard.html"
 	python3 -m http.server $(SIM_PORT) --directory docs/sim
 
 # A monitor left running holds the serial port, and the upload then fails with

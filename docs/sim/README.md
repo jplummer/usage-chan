@@ -30,10 +30,10 @@ node tools/render-sketches.js         # writes every sketch to build/sketch-out/
 The pages load scripts relatively, so they need to be served rather than opened as files:
 
 ```bash
-python3 -m http.server 8765 --directory docs/sim
+python3 -m http.server 8791 --directory docs/sim
 ```
 
-then open `http://localhost:8765/lookfeel.html`. `.claude/launch.json` carries the same command as `sim` for the in-app browser.
+then open `http://localhost:8791/lookfeel.html`. `.claude/launch.json` carries the same command as `sim` for the in-app browser.
 
 ## Regenerating the fonts
 

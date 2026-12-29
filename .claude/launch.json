@@ -4,8 +4,8 @@
     {
       "name": "sim",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "docs/sim"],
-      "port": 8765
+      "runtimeArgs": ["-m", "http.server", "8791", "--directory", "docs/sim"],
+      "port": 8791
     }
   ]
 }
