@@ -24,7 +24,7 @@ Nothing is blocked. The next few moves are small and listed below.
 
 ### Next up
 
-- [ ] **Try the two-step setup on the device.** Built 2026-12-29 on the `setup-two-step` branch, not yet flashed. Needs a factory reset to see from the start. Check: both codes, a wrong password then the right one, leaving the page partway, the second code opened in Safari, `usage-chan.local` from a computer, and power lost between the steps.
+- [ ] **Finish trying the two-step setup on the device.** Built on the `setup-two-step` branch. Jon's first run from a factory reset worked on 2026-12-30; the wording was revised after that. Check: both codes, a wrong password then the right one, leaving the page partway, the second code opened in Safari, `usage-chan.local` from a computer, and power lost between the steps.
 - [ ] **Finish step 2 of setup.** Check the token against Claude before saving it, and go to the keypad without a restart. Drawn in `docs/sim/storyboard.html`.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled — right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
@@ -118,7 +118,6 @@ Things deliberately faked to keep moving, recorded so they are not mistaken for 
 - Reset times – shown as durations, not wall clocks. Needs a timezone; `tzMin` defaults to 0, a real offset rather than a marker for unknown, so the clock stays gated behind `tzSet`.
 - Menu rows – "Refresh interval", "Network" and "Control panel" do nothing. Needs track C, mostly.
 - Extra usage – **now displayed** as of 2026-09-20: an inner-stroked vessel holding what the allowance has left, a token straddling the bar's end, and state words in the big caption. Rested on three assumptions; one is now measured and false – the overage window is monthly, so the diamond on that bar is misplaced. See *The overage display rested on three assumptions* in `docs/design-decisions.md`. The first header set seen past the wall now pins itself to NVS and prints at every boot, so the capture no longer depends on a console being attached at the moment it happens.
-- Portal brightness – the setup portal offers a brightness choice. It writes the old 0–3 key, which the firmware ignores – needs that honoured, or the field dropped when the portal is reworked (track B).
 
 ### Parked ideas
 

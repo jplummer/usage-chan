@@ -38,7 +38,7 @@ const g = new LGFX(), T = SCREENS.SHIPPED;
 // ── Device ──
 const boot = (percent, bootLabel) => (g, T) => SCREENS.boot(g, T, { percent, bootLabel });
 const lock = (attempt, lockSec, heldMs) => (g, T) => SCREENS.lockout(g, T, { attempt, lockSec, heldMs });
-const err = (title, detail) => (g, T) => SCREENS.error(g, T, { title, detail });
+const err = (title, detail, more) => (g, T) => SCREENS.error(g, T, { title, detail, more });
 const dash = extra => (g, T) => SCREENS.dashboard(g, T, {
   ok: true, h5: 38, e5: 0.52, d7: 31, e7: 0.46, reset5: 'in 2h 24m', reset7: 'in 3d 18h',
   sevenBinds: false, rssi: -55, ageTxt: '47s', err: '', fetching: false, pollFrac: 0.4,
@@ -68,7 +68,7 @@ const wifi = (answers, after = '') => PAGES.PAGE_TOP.replace('<style>', stub(ans
   NETS.map(n => `<option>${n}</option>`).join('') + PAGES.PAGE_MID + PAGES.PAGE_END + `<script>${after}<\/script>`;
 const token = (answers, after = '') => PAGES.SETUP_HTML.replace('<style>', stub(answers) + '<style>') + `<script>${after}<\/script>`;
 const idle = { ...status('idle'), ssid: '' };
-const failed = problem => [status('failed', { problem }), status('failed', { problem })];
+const failed = (problem, field = 'p') => [status('failed', { problem, field }), status('failed', { problem, field })];
 const pickOther = `$('n').value='';other();`;
 const send = `f.token.value='sk-ant-oat01-example';f.pin.value='1234';f.requestSubmit();`.replace(/\bf\./g, `document.getElementById('f').`);
 
@@ -87,7 +87,8 @@ const PARTS = [
   { k: 'D', t: 'Device · WiFi changed later', s: [
     ['First code', 'The saved WiFi failed at startup. The second code is the same as D3.', STORY.rejoin],
     ['Page is open', '', (g, T) => STORY.joined(g, T, 'RECONNECT WIFI')],
-    ['Join failed', '', (g, T) => STORY.wifiFailed(g, T, 'RECONNECT WIFI')] ] },
+    ['Join failed', '', (g, T) => STORY.wifiFailed(g, T, 'RECONNECT WIFI')],
+    ['Joined', 'Startup carries on after this.', (g, T) => STORY.wifiJoined(g, T, 'RECONNECT WIFI', "You're done with your phone."), 'D42'] ] },
   { k: 'D', t: 'Device · starting up', s: [
     ['Startup', '', boot(10, 'Initializing...')],
     ['Startup', '', boot(30, 'Checking config...')],
@@ -104,7 +105,7 @@ const PARTS = [
     ['Reset done', '', err('ERASED', 'Restarting...')],
     ['Fifth wrong PIN', 'The warning appears.', lock(5, 80)],
     ['Ninth wrong PIN', '', lock(9, 1280)],
-    ['Tenth wrong PIN', '', err('MAX ATTEMPTS', 'Wiping credentials...')] ] },
+    ['Tenth wrong PIN', '', err('TOO MANY TRIES', 'Erasing the token, PIN, and WiFi details.', 'When it restarts, you can set it up again.')] ] },
   { k: 'D', t: 'Device · dashboard', s: [
     ['No reading yet', '', dash({ ok: false, fetching: true, ageTxt: null })],
     ['Plenty left', '', dash()],
@@ -129,22 +130,23 @@ const PARTS = [
     ['The phone dropped off', '', wifi([status('joining'), status('joining'), FAIL])],
     ['Still gone after a while', '', wifi([status('joining'), status('joining'), ...Array(15).fill(FAIL)])],
     ['Wrong password', '', wifi(failed("HomeNet didn't accept that password."))],
-    ['Network not found', '', wifi(failed("The device can't find HomeNet. It only sees 2.4 GHz networks."))],
+    ['Typed network not found', '', wifi(failed("The device can't find HomeNet. Check the spelling, and that it's a 2.4 GHz network.", 'n')).replace('<option value="">', '<option value="" selected>').replace('autocorrect="off" value="">', 'autocorrect="off" value="HomeNet">')],
     ['Failed, reason unclear', '', wifi(failed("The device couldn't join HomeNet. Check the password and try again."))],
     ['Connected', '', wifi([status('joined'), status('joined')])],
-    ['Connected, WiFi changed later', 'No token step.', wifi([status('joined'), status('joined', { reconnect: true })])] ] },
+    ['Connected, WiFi changed later', 'No token step.', wifi([status('joined'), status('joined', { reconnect: true })])],
+    ['Listed network not found', 'It was there when the device looked, and has gone since.', wifi(failed("The device can't find HomeNet. Move it closer to your router and try again.", 'n'))] ] },
   { k: 'T', t: 'Token page · on the computer or phone', s: [
     ['The form', '', token([])],
-    ['Preferences open', '', token([], `document.querySelector('details').open=true;`)],
+    ['Nothing entered', 'Was Preferences, now gone.', token([], `document.getElementById('f').requestSubmit();`)],
     ['Saving', '', token([], send)],
-    ['Token looks wrong', '', token([{ ok: false, text: "That doesn't look like a token. Copy it again and paste the whole thing." }], send)],
-    ['PIN refused', 'Rare. The browser usually objects first, in its own words.', token([{ ok: false, text: 'The PIN has to be exactly 4 digits.' }], send)],
-    ['Couldn\'t encrypt', 'Should never happen.', token([{ ok: false, text: 'Encryption failed.' }], send)],
+    ['Token looks wrong', '', token([{ ok: false, text: "token:That doesn't look like a token. Copy it again and paste the whole thing." }], send)],
+    ['PIN refused', '', token([], send.replace('1234', '12'))],
+    ['Couldn\'t encrypt', 'Should never happen.', token([{ ok: false, text: "The device couldn't encrypt the token, so nothing was saved. Try again." }], send)],
     ['Connection lost', '', token([FAIL], send)],
     ['Saved', '', token([{ ok: true }], send)] ] },
 ];
 
-const KEY = 'usage-chan-notes', main = document.getElementById('main'), tools = document.getElementById('tools');
+const KEY = 'usage-chan-notes-2', main = document.getElementById('main'), tools = document.getElementById('tools');
 const notes = JSON.parse(localStorage.getItem(KEY) || '{}'), names = {}, count = {};
 PARTS.forEach((part, i) => {
   const box = document.createElement('section');
@@ -154,9 +156,10 @@ PARTS.forEach((part, i) => {
   const link = document.createElement('a');
   link.href = '#part' + i; link.textContent = part.t.replace('Device · ', '').replace(/ · on .*/, '');
   tools.appendChild(link);
-  for (const [title, when, what] of part.s) {
-    count[part.k] = (count[part.k] || 0) + 1;
-    const id = part.k + count[part.k], cell = document.createElement('div');
+  for (const [title, when, what, fixedId] of part.s) {
+    // A screen added later gets its own number, so the others keep theirs.
+    if (!fixedId) count[part.k] = (count[part.k] || 0) + 1;
+    const id = fixedId || part.k + count[part.k], cell = document.createElement('div');
     names[id] = title;
     cell.className = 'cell'; cell.id = id;
     cell.innerHTML = `<h3><b>${id}</b>${title}</h3>`;

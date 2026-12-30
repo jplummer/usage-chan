@@ -22,8 +22,8 @@ void uiSetupJoin(const char* apName, const char* apPass, bool reconnect);
 void uiSetupOpenPage();
 void uiSetupPickWifi(bool reconnect);
 void uiSetupWifiFailed(const char* ssid, bool reconnect);
-void uiSetupWifiJoined(const char* ssid);
-void uiSetupAddress(const char* ssid, const char* host, const char* ip);
+void uiSetupWifiJoined(const char* ssid, bool reconnect);
+void uiSetupAddress(const char* host, const char* ip);
 void uiSetupWaiting(const char* host);
 
 // PIN entry, on a keypad. `entered` is how many digits are in (0..4) and
@@ -72,7 +72,7 @@ void uiDashboard(const UsageData& data, unsigned long lastAttemptMs, int rssi,
 // than the circle it draws -- see V_MENU_HIT_* in ui.cpp.
 bool uiMenuButtonHit(int x, int y);
 
-void uiError(const char* title, const char* detail = nullptr);
+void uiError(const char* title, const char* detail = nullptr, const char* more = nullptr);
 
 // ── Menu ─────────────────────────────────────────────────
 // One working row, Brightness, and a close button where the menu button was.

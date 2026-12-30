@@ -43,6 +43,7 @@ static State     s_state = IDLE;
 static String    s_ssid, s_pass, s_problem;
 static int       s_tries = 0, s_badPassword = 0;
 static uint32_t  s_tryStartMs = 0, s_joinedMs = 0;
+static bool      s_problemIsName = false;   // else it's about the password
 static bool      s_verdictSeen = false, s_pageOpen = false;
 
 // Written by the WiFi task.
@@ -59,25 +60,35 @@ body{margin:0;padding:20px;background:#191919;color:#e0e0e0;line-height:1.45}mai
 h1{font-size:1.35em;margin:0 0 14px;color:#e8733a;outline:0}label{display:block;margin:14px 0 4px;color:#aaa;font-size:.9em}
 select,input,button{width:100%;font-size:1em;padding:11px;border-radius:8px;border:1px solid #555;background:#252525;color:#e0e0e0}
 button{margin-top:18px;background:#e8733a;color:#191919;font-weight:700;border:0}button:disabled{opacity:.5}
-.err{color:#f88;margin:12px 0 0}.addr{font-size:1.2em;font-weight:700;margin:10px 0}.hint{color:#aaa;font-size:.9em}
+.err{color:#f88;margin:6px 0 0}.err:empty{display:none}[aria-invalid]{border-color:#f88;outline:1px solid #f88}.addr{font-size:1.2em;font-weight:700;margin:10px 0}.hint{color:#aaa;font-size:.9em}
 </style></head><body><main><h1 id="h" tabindex="-1">Connect to your WiFi</h1>
-<form id="f"><label for="n">Network</label><select id="n" name="n">)html";
+<form id="f"><label for="n">Network</label><select id="n" name="n" aria-describedby="en">)html";
 
 static const char PAGE_MID[] PROGMEM = R"html(<option value="">Other network</option></select>
-<div id="o" hidden><label for="s">Network name</label><input id="s" name="s" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" value=")html";
+<div id="o" hidden><label for="s">Network name</label><input id="s" name="s" aria-describedby="en" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" value=")html";
 
 static const char PAGE_END[] PROGMEM = R"html("></div>
-<label for="p">Password</label><input id="p" name="p" type="text" maxlength="63" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<p class="err" id="en" role="alert"></p>
+<label for="p">Password</label><input id="p" name="p" aria-describedby="ep" type="text" maxlength="63" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+<p class="err" id="ep" role="alert"></p>
 <p class="hint">Leave the password empty for an open network. Only 2.4 GHz networks work.</p>
-<p class="err" id="e" role="alert"></p><button id="b">Connect</button></form>
+<button id="b">Connect</button></form>
 <div id="w" role="status" hidden><p id="wt"></p></div>
 <div id="d" hidden><div id="next"><p>Next, open this address on the computer or phone that has your Claude token:</p>
-<p class="addr">usage-chan.local</p><p class="hint">Or <span id="ip"></span>. Both are on the device's screen.</p></div>
-<p>You can close this page. Your phone will go back to your own WiFi.</p></div>
+<p class="addr">http://usage-chan.local</p><p class="hint">Or http://<span id="ip"></span>. Both are on the device's screen.</p></div>
+<p>You can close this page. Your phone goes back to your own WiFi by itself.</p></div>
 </main><script>
 const $=i=>document.getElementById(i);let name='',misses=0;
 function other(){$('o').hidden=$('n').value!=='';}
 $('n').onchange=other;other();
+// Puts the message under the field it's about: 'n' for the network, 'p' for the password.
+function bad(f,msg){
+  for(const i of ['n','s','p'])$(i).removeAttribute('aria-invalid');
+  $('en').textContent=$('ep').textContent='';
+  if(!msg)return;
+  if(f==='n'&&!$('n').value)f='s';
+  $(f).setAttribute('aria-invalid','true');$(f==='p'?'ep':'en').textContent=msg;$(f).focus();
+}
 function show(part,title){for(const i of ['f','w','d'])$(i).hidden=i!==part;$('h').textContent=title;}
 async function ask(url,opt){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
@@ -94,8 +105,8 @@ async function poll(){
       return;
     }
     if(s.state!=='joining'){
-      show('f','Connect to your WiFi');$('b').disabled=false;$('e').textContent=s.problem;
-      if(s.problem){$('p').focus();ask('/seen').catch(()=>{});}
+      show('f','Connect to your WiFi');$('b').disabled=false;bad(s.field,s.problem);
+      if(s.problem){ask('/seen').catch(()=>{});}
       return;
     }
     joining();
@@ -107,11 +118,11 @@ async function poll(){
   setTimeout(poll,1000);
 }
 $('f').onsubmit=async e=>{
-  e.preventDefault();$('e').textContent='';
+  e.preventDefault();bad();
   const q=$('n').value||$('s').value;
-  if(!q){$('e').textContent='Enter the name of your network.';$('s').focus();return;}
+  if(!q){bad('n','Enter the name of your network.');return;}
   const n=$('p').value.length;
-  if(n>0&&n<8){$('e').textContent='WiFi passwords have at least 8 characters.';$('p').focus();return;}
+  if(n>0&&n<8){bad('p','WiFi passwords have at least 8 characters.');return;}
   $('b').disabled=true;name=q;misses=0;joining();
   try{await ask('/join',{method:'POST',body:new URLSearchParams({ssid:q,pass:$('p').value})});}catch(x){}
   setTimeout(poll,500);
@@ -204,17 +215,25 @@ static void handleStatus() {
     static const char* const names[] = { "idle", "joining", "joined", "failed" };
     s_web.send(200, "application/json",
         String("{\"state\":\"") + names[s_state] + "\",\"ssid\":\"" + escapeJson(s_ssid) +
-        "\",\"problem\":\"" + escapeJson(s_problem) + "\",\"ip\":\"" + WiFi.localIP().toString() +
+        "\",\"problem\":\"" + escapeJson(s_problem) + "\",\"field\":\"" + (s_problemIsName ? "n" : "p") + "\",\"ip\":\"" + WiFi.localIP().toString() +
         "\",\"reconnect\":" + (s_reconnect ? "true" : "false") + "}");
 }
 
 static void giveUp() {
     // Say only what the radio can tell apart.
+    s_problemIsName = false;
     if (s_badPassword >= BAD_PASSWORD_AT)
         s_problem = s_ssid + " didn't accept that password.";
-    else if (s_reason == WIFI_REASON_NO_AP_FOUND)
-        s_problem = "The device can't find " + s_ssid + ". It only sees 2.4 GHz networks.";
-    else
+    else if (s_reason == WIFI_REASON_NO_AP_FOUND) {
+        // The scan can't hear 5 GHz, so a listed network that can't be found
+        // has gone away. Only a typed one can be misspelled or 5 GHz.
+        bool listed = false;
+        for (int i = 0; i < s_netCount && !listed; i++) listed = s_nets[i] == s_ssid;
+        s_problemIsName = true;
+        s_problem = "The device can't find " + s_ssid + (listed
+            ? ". Move it closer to your router and try again."
+            : ". Check the spelling, and that it's a 2.4 GHz network.");
+    } else
         s_problem = "The device couldn't join " + s_ssid + ". Check the password and try again.";
     s_state = FAILED;
     WiFi.disconnect(false);
@@ -359,7 +378,7 @@ void runWifiSetup(bool reconnect) {
                 case V_PICK:      uiSetupPickWifi(reconnect); break;
                 case V_JOINING:   uiConnecting(s_ssid.c_str(), dots++); break;
                 case V_FAILED:    uiSetupWifiFailed(s_ssid.c_str(), reconnect); break;
-                case V_JOINED:    uiSetupWifiJoined(s_ssid.c_str()); break;
+                case V_JOINED:    uiSetupWifiJoined(s_ssid.c_str(), reconnect); break;
                 default: break;
             }
         }

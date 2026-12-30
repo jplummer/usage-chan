@@ -42,7 +42,7 @@ The row is 46 pixels tall because 34-pixel rows were too small to hit reliably �
 
 Brightness is chosen from five dots, the live one filled, and the choice survives a reboot. There is no off. Earlier firmware had one, and because brightness is persisted, a device that stored it booted dark forever with no visible way back: indistinguishable from broken hardware. The lowest dot is dim, not dark.
 
-The brightness picked in the setup portal is no longer honoured — it writes the old 0–3 scale, which this firmware ignores in favour of the dots. The first boot after flashing comes up at the middle dot.
+Brightness starts at the middle dot, and setup does not ask about it.
 
 > **If your screen is dark and the device seems alive**, it is from firmware
 > before the fix. Flash the current firmware, which comes up visible.
@@ -59,11 +59,10 @@ Everything is set once, during setup. **There is currently no way to change a se
 | Setting | Range | Changeable now? |
 |---|---|---|
 | Brightness | five dots | Yes, in the menu |
-| Refresh interval | 2–15 min, default 5 | No — but a stored value from before the floor moved is treated as stale and falls back to the 5-minute default, so no re-provision is needed to get there |
+| Refresh interval | 5 min | No. A device set up with older firmware keeps the interval chosen then, if it is between 2 and 15 minutes |
 | WiFi credentials | | Only when the saved network fails at boot, which reopens WiFi setup and keeps the token |
 | Token | | No. Factory reset only |
 | PIN | | No. Factory reset only |
-| Device name | | No |
 
 ## Why five minutes
 

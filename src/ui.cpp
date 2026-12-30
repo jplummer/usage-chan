@@ -888,41 +888,51 @@ void uiSetupOpenPage() {
 
 void uiSetupPickWifi(bool reconnect) {
     setupStart(stepOne(reconnect));
-    setupHeadline("Phone connected", 76, C_TEXT);
-    setupText("Pick your WiFi network on the phone", SCREEN_W / 2, 108, C_DIM);
+    setupHeadline("The setup page is open", 76, C_TEXT);
+    setupText("On your phone, enter the details", SCREEN_W / 2, 108, C_TEXT);
+    setupText("for your WiFi network.", SCREEN_W / 2, 126, C_TEXT);
     setupText("No page? Open " SETUP_AP_IP, SCREEN_W / 2, 206, C_DIM);
     flush();
 }
 
 void uiSetupWifiFailed(const char* ssid, bool reconnect) {
     setupStart(stepOne(reconnect));
-    char line[56];
-    snprintf(line, sizeof(line), "Couldn't join %s", ssid);
-    setupHeadline(line, 76, C_CRIT);
-    setupText("Your phone says why", SCREEN_W / 2, 108, C_TEXT);
+    setupHeadline("Usage-Chan couldn't join", 62, C_CRIT);
+    setupHeadline(ssid, 90, C_CRIT);
+    setupText("Your phone shows why. Try again there.", SCREEN_W / 2, 126, C_TEXT);
     setupText("No page? Open " SETUP_AP_IP, SCREEN_W / 2, 206, C_DIM);
     flush();
 }
 
-void uiSetupWifiJoined(const char* ssid) {
-    setupStart("CONNECTED");
-    setupHeadline(ssid, 100, C_TEXT, true);
+void uiSetupWifiJoined(const char* ssid, bool reconnect) {
+    setupStart(stepOne(reconnect));
+    setupHeadline("Usage-Chan has joined", 62, C_TEXT);
+    setupHeadline(ssid, 90, C_TEXT);
+    setupText(reconnect ? "You're done with your phone."
+                        : "Look at your phone for the next step.", SCREEN_W / 2, 126, C_TEXT);
     flush();
 }
 
-void uiSetupAddress(const char* ssid, const char* host, const char* ip) {
-    setupStart("STEP 2 OF 2");
-    char line[56];
-    snprintf(line, sizeof(line), "On %s. Now open", ssid);
-    setupText(line, SCREEN_W / 2, 38, C_DIM);
-    setupHeadline(host, 58, C_TEXT);
+// Laid out like uiSetupJoin. The panel is 3px narrower because the longest IP
+// address needs 111px.
+void uiSetupAddress(const char* host, const char* ip) {
+    g->fillScreen(C_BG);
+    g->fillRect(0, 0, 203, SCREEN_H, TFT_WHITE);
+    char url[56];
+    snprintf(url, sizeof(url), "http://%s", host);
+    g->qrcode(url, 14, 32, 175, 2, false);
+    g->setTextDatum(top_left);
+    setupText("STEP 2 OF 2",     208, 10, C_ACCENT);
+    setupText("Usage-Chan is",   208, 36, C_TEXT);
+    setupText("on your WiFi.",   208, 52, C_TEXT);
+    setupText("Wherever your",   208, 80, C_TEXT);
+    setupText("token is, open",  208, 96, C_TEXT);
+    setupText("http://",         208, 120, C_TEXT);
+    setupText(host,              208, 136, C_TEXT);
     if (strcmp(host, ip) != 0) {
-        snprintf(line, sizeof(line), "or %s", ip);
-        setupText(line, SCREEN_W / 2, 88, C_DIM);
+        setupText("or http://",  208, 164, C_DIM);
+        setupText(ip,            208, 180, C_TEXT);
     }
-    g->fillRect(96, 112, 128, 128, TFT_WHITE);
-    snprintf(line, sizeof(line), "http://%s", host);
-    g->qrcode(line, 110, 126, 100, 2, false);
     flush();
 }
 
@@ -930,7 +940,7 @@ void uiSetupAddress(const char* ssid, const char* host, const char* ip) {
 void uiSetupWaiting(const char* host) {
     setupStart("STEP 2 OF 2");
     setupHeadline("Waiting for your token", 76, C_TEXT);
-    setupText("Paste it into the page you opened", SCREEN_W / 2, 108, C_DIM);
+    setupText("Paste it into the page you opened.", SCREEN_W / 2, 108, C_TEXT);
     setupText(host, SCREEN_W / 2, 206, C_DIM);
     flush();
 }
@@ -1313,7 +1323,7 @@ void uiMenu(int highlight, uint8_t brightness) {
     flush();
 }
 
-void uiError(const char* title, const char* detail) {
+void uiError(const char* title, const char* detail, const char* more) {
     g->fillScreen(C_BG);
     g->setFont(&fonts::FreeSansBold18pt7b);
     g->setTextDatum(middle_center);
@@ -1321,8 +1331,10 @@ void uiError(const char* title, const char* detail) {
     g->drawString(title, SCREEN_W / 2, 100);
     if (detail && detail[0]) {
         g->setFont(&fonts::Font2);
-        g->setTextColor(C_DIM, C_BG);
+        // Two lines are an explanation to read before it goes, so they're white.
+        g->setTextColor(more ? C_TEXT : C_DIM, C_BG);
         g->drawString(detail, SCREEN_W / 2, 140);
+        if (more) g->drawString(more, SCREEN_W / 2, 160);
     }
     flush();
 }

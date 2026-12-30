@@ -802,9 +802,10 @@
   function error(g, T, s) {
     g.fillScreen(T.bg);
     g.setFont(T.title); g.setTextDatum(MC); g.setTextColor(T.crit, T.bg);
-    g.drawString(s.title || 'MAX ATTEMPTS', 160, 100);
-    g.setFont(T.small); g.setTextColor(T.dim, T.bg);
-    g.drawString(s.detail || 'Wiping credentials...', 160, 140);
+    g.drawString(s.title || 'TOO MANY TRIES', 160, 100);
+    g.setFont(T.small); g.setTextColor(s.more ? T.text : T.dim, T.bg);
+    g.drawString(s.detail || 'Erasing the token, PIN, and WiFi details.', 160, 140);
+    if (s.more) g.drawString(s.more, 160, 160);
   }
 
   // Geometry the exploration page needs to draw alternate treatments on the

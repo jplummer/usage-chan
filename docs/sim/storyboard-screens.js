@@ -52,8 +52,9 @@
   function joined(g, T, title = 'STEP 1 OF 2') {
     g.fillScreen(T.bg);
     text(g, title, 160, 12, T.small, T.accent, T.bg, TC);
-    text(g, 'Phone connected', 160, 76, T.stat, T.text, T.bg, TC);
-    text(g, 'Pick your WiFi network on the phone', 160, 108, T.small, T.dim, T.bg, TC);
+    text(g, 'The setup page is open', 160, 76, T.stat, T.text, T.bg, TC);
+    text(g, 'On your phone, enter the details', 160, 108, T.small, T.text, T.bg, TC);
+    text(g, 'for your WiFi network.', 160, 126, T.small, T.text, T.bg, TC);
     text(g, 'No page? Open 10.10.10.1', 160, 206, T.small, T.dim, T.bg, TC);
   }
 
@@ -66,20 +67,28 @@
   }
 
   // Until the phone has read the good news.
-  function wifiJoined(g, T) {
+  function wifiJoined(g, T, title = 'STEP 1 OF 2', next = 'Look at your phone for the next step.') {
     g.fillScreen(T.bg);
-    text(g, 'CONNECTED', 160, 12, T.small, T.accent, T.bg, TC);
-    text(g, 'HomeNet', 160, 100, T.title, T.text, T.bg, TC);
+    text(g, title, 160, 12, T.small, T.accent, T.bg, TC);
+    text(g, 'Usage-Chan has joined', 160, 62, T.stat, T.text, T.bg, TC);
+    text(g, 'HomeNet', 160, 90, T.stat, T.text, T.bg, TC);
+    text(g, next, 160, 126, T.small, T.text, T.bg, TC);
   }
 
+  // Laid out like join().
   function address(g, T) {
     g.fillScreen(T.bg);
-    text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
-    text(g, 'On HomeNet. Now open', 160, 38, T.small, T.dim, T.bg, TC);
-    text(g, HOST, 160, 58, T.stat, T.text, T.bg, TC);
-    text(g, `or ${IP}`, 160, 88, T.small, T.dim, T.bg, TC);
-    g.fillRect(96, 112, 128, 128, 0xFFFFFF);
-    window.QR.drawQR(g, `http://${HOST}`, 110, 126, 100, false);
+    g.fillRect(0, 0, 203, 240, 0xFFFFFF);
+    window.QR.drawQR(g, `http://${HOST}`, 14, 32, 175, false);
+    text(g, 'STEP 2 OF 2', 208, 10, T.small, T.accent, T.bg, TL);
+    text(g, 'Usage-Chan is', 208, 36, T.small, T.text, T.bg, TL);
+    text(g, 'on your WiFi.', 208, 52, T.small, T.text, T.bg, TL);
+    text(g, 'Wherever your', 208, 80, T.small, T.text, T.bg, TL);
+    text(g, 'token is, open', 208, 96, T.small, T.text, T.bg, TL);
+    text(g, 'http://', 208, 120, T.small, T.text, T.bg, TL);
+    text(g, HOST, 208, 136, T.small, T.text, T.bg, TL);
+    text(g, 'or http://', 208, 164, T.small, T.dim, T.bg, TL);
+    text(g, IP, 208, 180, T.small, T.text, T.bg, TL);
   }
 
   // Once the page is open, repeating the address would look out of date.
@@ -87,7 +96,7 @@
     g.fillScreen(T.bg);
     text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
     text(g, 'Waiting for your token', 160, 76, T.stat, T.text, T.bg, TC);
-    text(g, 'Paste it into the page you opened', 160, 108, T.small, T.dim, T.bg, TC);
+    text(g, 'Paste it into the page you opened.', 160, 108, T.small, T.text, T.bg, TC);
     text(g, HOST, 160, 206, T.small, T.dim, T.bg, TC);
   }
 
@@ -101,8 +110,9 @@
   function wifiFailed(g, T, title = 'STEP 1 OF 2') {
     g.fillScreen(T.bg);
     text(g, title, 160, 12, T.small, T.accent, T.bg, TC);
-    text(g, "Couldn't join HomeNet", 160, 76, T.stat, T.crit, T.bg, TC);
-    text(g, 'Your phone says why', 160, 108, T.small, T.text, T.bg, TC);
+    text(g, "Usage-Chan couldn't join", 160, 62, T.stat, T.crit, T.bg, TC);
+    text(g, 'HomeNet', 160, 90, T.stat, T.crit, T.bg, TC);
+    text(g, 'Your phone shows why. Try again there.', 160, 126, T.small, T.text, T.bg, TC);
     text(g, 'No page? Open 10.10.10.1', 160, 206, T.small, T.dim, T.bg, TC);
   }
 

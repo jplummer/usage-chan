@@ -47,9 +47,7 @@ That prints a token beginning `sk-ant-oat01-`. It's good for a year.
 | Field | Notes |
 |---|---|
 | Token | The string you copied. Line breaks picked up from the terminal are removed |
-| PIN | Exactly four digits. It encrypts the token |
-| Refresh interval | Under Preferences. Default 5 minutes. See "Why five minutes" in [`using.md`](using.md) |
-| Device name | Under Preferences. Cosmetic today |
+| PIN | Exactly four digits. It encrypts the token, and is never saved itself |
 
 Save. The device encrypts the token with your PIN, writes the encrypted token to flash, and reboots. It doesn't check the token with Claude first; a bad one shows up as `API not answering` on the dashboard.
 

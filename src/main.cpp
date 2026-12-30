@@ -209,9 +209,10 @@ static void unlockPhase(int progressPct) {
 
         attempts++;
         if (attempts >= MAX_PIN_ATTEMPTS) {
-            uiError("MAX ATTEMPTS", "Wiping credentials...");
+            uiError("TOO MANY TRIES", "Erasing the token, PIN, and WiFi details.",
+                    "When it restarts, you can set it up again.");
             settingsWipeAll();
-            delay(3000);
+            delay(6000);     // long enough to read
             ESP.restart();
         }
 
@@ -243,7 +244,7 @@ void setup() {
             runWifiSetup(false);
             settingsLoad(g_settings);
         }
-        runTokenPortal(g_settings.ssid);   // never returns
+        runTokenPortal();   // never returns
         return;
     }
 
