@@ -16,154 +16,44 @@ The dashboard is vertical: two bottom-anchored columns, fill meaning *what is le
 
 `docs/sim/` is the spec. For the everyday screens, `screens.js` is a port of `src/ui.cpp`, so a disagreement is a finding. The setup screens are drawn first in `storyboard-screens.js` and ported from there. Icons come from `design/icons/*.png` via `tools/fetch-icons.sh`, which pulls from Figma and regenerates both sides from one set of bits; `tools/verify-icons.js` holds it at zero differing pixels. Type in Figma is the device's own glyphs, via `tools/fonts2ttf.py`.
 
-Open on the display: spinner bars or dots, ghosted or absent signal bands, both in `explore.html` section 7; the smoke icons are placeholders (the 32px ones doubled). Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the pace diamond is in the wrong place on the overage bar. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
+Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the pace diamond is in the wrong place on the overage bar. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
 
-Nothing is blocked. The next few moves are small and listed below.
+**The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the third group below.
+
+Nothing is blocked. The open tasks are grouped by what should be done in one sitting, and the groups are in order.
 
 ---
 
 ## Open tasks
 
-### Next up
+### 1. Quick fixes
 
-- [ ] **Finish step 2 of setup.** Check the token against Claude before saving it, and go to the keypad without a restart. Drawn in `docs/sim/storyboard.html`.
-- [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
-- [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled — right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
-- [ ] **Move the signal glyph to the menu.** Its job on the dashboard was the alarm, and the refresh indicator took that over. Decide what takes the middle circle — service status and the parked week strip are both looking for a home.
-- [ ] **Tune the control column.** The glyphs are on the device and the colour is one constant, `C_CTRL`. Decide bars or dots, ghosted or absent, and how far down `C_CTRL` should go.
-- [ ] **Decide what colour a failure is.** The countdown after a failure is warn-coloured now, but the mark and the spinner still draw in `C_CTRL` — so the announcement is quieter than the condition it announces. One constant either way.
-- [x] **Confirm the `[CAP]` line with your own eyes.** Done 2026-09-24: `[CAP] no overage header set captured yet`. The dump fires, and the empty answer is the right one — this account has not crossed the wall while the device was watching. Two things that were written here were wrong. The block does not print "in the first two seconds of boot": `apiDumpOverageCapture()` runs at boot progress 95, after WiFi and NTP, so it landed about ten seconds in, after two association attempts. And the window was never the obstacle — the serial tooling was. See the settled entry below, which still describes the USB-switch problem correctly.
-- [x] **A single `AUTH_FAIL` does not mean the password is wrong.** Handled 2026-12-29 in `wifi_setup.cpp`: only two failed handshakes (reason 15 or 204) blame the password, and 202 just causes another try. Caught in the same 2026-09-24 boot log: the radio reported reason 202 `AUTH_FAIL` at 5.2s and reason 2 `AUTH_EXPIRE` at 9.7s against the home network, then associated and fetched normally. The password was correct throughout. Any setup flow that reads the disconnect reason to tell "wrong password" from "network gone" has to retry before it reports a verdict, because a wrong password is a *consistent* auth failure and a single one is just the first attempt. Worth fixing before the setup rework leans on it — a false "that password is wrong" lands in exactly the moment the rework exists to make trustworthy.
-- [ ] **`api.h` contradicts `api.cpp` about the overage headers.** The struct comment says overage state is unset "unless the account is at the wall" and that "presence of the status header is the signal". `api.cpp:197` says the opposite, at length and correctly: presence means nothing, because `overage-status` rides on ordinary responses too, and the wall is marked by `unified-status: rejected`. Confirmed on the wire 2026-09-24 — `status: allowed overage: status=allowed util=0.0` while nowhere near the wall. The code is right and the header comment will mislead the next person to read it.
-- [ ] **Fix the diamond on the overage bar.** It is placed by the base window's elapsed fraction, and the bar underneath it is filling against a month. Either derive the monthly elapsed fraction (the reset is the first of the month, so the start is the first of the previous one) or retire the diamond while overage is drawing.
-- [x] **Decide the sub-12% headline word.** Settled 2026-11-10 by keeping the number: the headline is always `NN% left`, and `nearly out` and `out` are gone.
-- [x] **Check the panel's bottom rows.** Done 2026-12-29 with `stackchan-test`: the bezel hides none of it, and the `$` can be read. The top captions moved up to match, `V_TITLE_Y` 8 to 0 and `V_HEAD_Y` 29 to 21.
-- [ ] **Give the extra-usage reset a date.** `drawVBar` formats it with `withDay` false, so once a timezone is set it will show a bare time like `4:00pm` for a reset that comes once a month. Harmless until then, because without a timezone it shows a duration. Add a month-and-day format to `fmtReset` before the timezone setting ships.
-- [ ] **Export a close icon from Figma.** The menu's X is drawn in code as a placeholder; add a close frame and run `tools/fetch-icons.sh`.
-- [ ] **Remove `docs/sim/floor.html` and `floor-variants.js`** once the new dashboard has been lived with. They are the record of the candidates and hold nothing `screens.js` needs.
-- [ ] **Decide what to do about `tools/readboot.py`.** Run now, and it does not do the job it was written for — it reaches `[HAL]` and stops. Docstring rewritten to say so. Keep it for early-boot problems, or delete it.
-- [ ] Optional cleanup: `drawWindowBar`, `drawSevenDayBar` and `drawPaceCaption` are defined in `ui.cpp` and never called — about 140 lines of dead code.
+Small, and none depends on another.
 
-### Phase 1.5 – make it livable
+- [ ] **Decide what color a failure is.** The countdown after a failure is warn-colored, but the mark and the spinner still draw in `C_CTRL`, so the announcement is quieter than the condition it announces. One constant either way.
+- [ ] **Delete the dead drawing code.** `drawWindowBar`, `drawSevenDayBar`, and `drawPaceCaption` are defined in `ui.cpp` and never called – about 140 lines.
+- [ ] **Remove `docs/sim/floor.html` and `floor-variants.js`.** They are the record of the 2026-11-10 candidates and hold nothing `screens.js` needs. Take their row out of `docs/sim/README.md` too.
+- [ ] **Keep or delete `tools/readboot.py`.** It reaches `[HAL]` and stops, so it doesn't do the job it was written for. Keep it only if early-boot problems are worth a tool.
 
-Phase 1 works but is awkward to live with. Everything here is about the parts you touch, not the parts that compute.
+### 2. The overage bar
 
-It has grown into four tracks. They are listed in build order, and the ordering is mostly forced by dependency rather than preference.
+Both are about the same fact: the extra-usage allowance resets monthly. The second has to land before the panel can set a timezone.
 
-- [ ] Track A, on-device polish – refresh clock ✓ · menu with statuses and legend · PIN screen rework ✓ · timezone. Depends on nothing; in progress.
-- [ ] Track B, setup, the cheap half – QR to join the AP · "copy your token first" warning · drop claude-usage-stick branding from reworked screens. Depends on nothing.
-- [ ] Track C, LAN panel – settings, token replacement, PIN in a browser, and deferred token entry, which is the expensive half of setup. Depends on nothing, but it is the big one.
-- [ ] Track D, follow-ons – OTA · Claude service status · currency symbol. Depends on C for OTA; status wants its own fetch path.
+- [ ] **Fix the diamond on the overage bar.** It is placed by the base window's elapsed fraction, and the bar underneath it is filling against a month. The pace word beside it comes from the same number, so it is wrong too. Either derive the monthly elapsed fraction (the reset is the first of the month, so the start is the first of the previous one) or retire the diamond and the word while overage is drawing. or maybe once you are paying there's no place you "should" be and there's just how much money is left.
+- [ ] **Give the extra-usage reset a date.** `drawVBar` formats it with `withDay` false, so once a timezone is set it will show a bare time like `4:00pm` for a reset that comes once a month. Add a month-and-day format to `fmtReset`.
 
-**Where the setup rework sits, since it keeps getting asked:** split across B and C. The cheap half is B and needs nothing — a QR code to join the network, and one sentence telling you to copy your token before you leave the internet. The expensive half is *asking for the token after the device is on your WiFi*, and that is really the LAN panel wearing a different hat, so it lands with C.
+### 3. The LAN settings panel, and the end of setup
 
-Track A is currently in flight and is deliberately independent of all of it.
+One job, because both need a new token tried against Claude and both serve a page from the device on port 80. Build the check once and use it in both.
 
-#### Port the LAN settings panel
+The panel is on the branch `worktree-agent-a4015e8949fa3f55d`, ported from claude-usage-stick. `PLAN-web-panel.md` on that branch is its working document. It replaces the token without a factory reset, sets a timezone that follows daylight saving, changes the refresh interval and WiFi, refreshes, and resets. **Token replacement is the part that matters most:** tokens last a year, and today an expired one means a factory reset.
 
-claude-usage-stick already has this, in `panel.cpp` and `panel_html.h` (~1,100 lines, MIT). It was dropped when reducing to the single-screen path, and it is the single largest win available.
-
-It serves a control panel over the home WiFi at `http://<devicename>.local` or the IP. The login is the same 4-digit PIN, and logging in **also unlocks the device**, so after a reboot or a flash you can unlock it from a laptop or phone without reaching for the screen. It carries brightness, refresh interval, timezone, device name, screen flip, WiFi switching, and a factory reset armed by typing `ERASE`.
-
-The part that matters most: it can **replace the stored token without a factory reset** — it re-encrypts, swaps live, and test-drives the new token against the API for a verified/failed verdict. That closes the token-expiry problem, which otherwise arrives in a year as a dead device.
-
-Porting cost is mostly the parts of `panel.cpp` that reference upstream's carousel, history and news screens, none of which exist here. The panel needs `panelService()` pumped from `loop()` and from inside every blocking boot wait.
-
-#### Drop the inherited branding
-`provision.cpp` still presents itself as claude-usage-stick: the page title, the `<h1>`, and a footer reading *"Claude Usage Stick · made by @oauramos"*.
-
-That was accurate while the page was his, unmodified. It is already slightly untrue and will be plainly untrue once the page is reworked.
-
-**Correct the claim, keep the credit.** The footer should say the page is *based on* claude-usage-stick by @oauramos rather than that it *is* claude-usage-stick. Stripping the attribution while keeping the work would be the wrong fix; so is leaving a page that misrepresents whose product it is.
-
-Applies to any screen we rework, not just this one.
-
-#### Smooth out first setup
-
-*All four are fixed as of 2026-12-30; see the milestone at the bottom. What follows is how the problem looked before.*
-
-Four things went wrong in practice, in order of severity:
-
-1. **Joining the setup AP drops you off the internet**, so the token has to already be on your clipboard before you switch networks. Nothing on screen or in the portal says so. This was the worst moment in the flow.
-2. **The AP password has to be read off the screen and typed into a phone.**
-3. ~~**PIN entry is up to 40 taps** — nine per digit worst case, plus a confirm each.~~ Fixed 2026-09-20 by the on-screen keypad: four taps, and the fourth submits.
-4. **After setup, nothing tells you where the device is on the LAN.** Moot until the panel exists, then immediately relevant.
-
-`M5GFX` has `lcd.qrcode()` built into `LGFXBase`, so a QR code costs no library and no meaningful flash. That makes fixes 2 and 4 nearly free:
-
-- A **WiFi join QR** on the setup screen, encoding `WIFI:T:WPA;S:UsageChan-A3F2;P:K7M2QRST;;`. iOS and Android camera apps join a network directly from that format. Deletes the typing step.
-- A **portal URL QR** for `http://192.168.4.1` once joined.
-- A line at the top of the portal page: *copy your token before joining this network*. One sentence in `provision.cpp`'s HTML, and it is the cheapest fix of the four.
-- Later, the device's LAN address as a QR on the dashboard, once there is something at that address worth reaching.
-
-Fix 3 is done – the keypad shipped 2026-09-20 (see the decision log). The panel will add a second way in: unlocking from a browser.
-
-### Phase 2 (optional) – Stack-Chan's own capabilities
-- [ ] Swap the plain bars for a face through M5Stack-Avatar, expression driven by five-hour utilization and burn rate
-- [ ] Consider the servo neck – a droop as the budget depletes. Servos are on a rail gated by the PY32 expander that phase 1 leaves off; StackChan-BSP's `setServoPowerEnabled()` is how it comes on
-- [ ] The 12 RGB LEDs are a second display surface and cost almost nothing — a single ambient colour for 5h utilization, readable from across the room with the screen dark
-- [ ] Worth doing once phase one has run clean for a while, not before
-
-### Phase 3 – exceed
-- [ ] Model health mascots pulled from status.claude.com, Mango's approach – public endpoint, no token, cheap to add
-- [ ] Reuse Clawdmeter's mood algorithm (rate of change over a five-minute window) once phase two's face exists – not its art or fonts, which its own README flags as a licensing gray area
-- [ ] Multiple screens cycled by button, ClaudeGauge-style, if one screen stops being enough
-- [ ] **Voice.** CoreS3 has a mic and speaker, and M5Unified exposes both — no BSP needed. Realistic shape is record → ship audio to a service → play the answer, not on-device wake word plus STT. That is a much larger project than phase 1 and pulls in an API key, a second endpoint, and a real audio task. Design constraints it imposes are already honoured (see the decision log)
-- [ ] Explicitly out of scope: dollar spend and Claude Code git or session analytics. That data lives in local logs and git history on the Mac, not anywhere the ESP32 can reach on its own – it would need a host relay like Clawdmeter's, which phase one deliberately avoids
-
-### Stubs and IOUs
-
-Things deliberately faked to keep moving, recorded so they are not mistaken for finished. Every entry here is a lie the device currently tells.
-
-- Claude service status – pretends the menu reports "no service issues" without asking anyone. Needs the status-fetch design in `design-decisions.md`: detect with our own request outcomes, name with status.claude.com.
-- Reset times – shown as durations, not wall clocks. Needs a timezone; `tzMin` defaults to 0, a real offset rather than a marker for unknown, so the clock stays gated behind `tzSet`.
-- Menu rows – "Refresh interval", "Network" and "Control panel" do nothing. Needs track C, mostly.
-- Extra usage – **now displayed** as of 2026-09-20: an inner-stroked vessel holding what the allowance has left, a token straddling the bar's end, and state words in the big caption. Rested on three assumptions; one is now measured and false – the overage window is monthly, so the diamond on that bar is misplaced. See *The overage display rested on three assumptions* in `docs/design-decisions.md`. The first header set seen past the wall now pins itself to NVS and prints at every boot, so the capture no longer depends on a console being attached at the moment it happens.
-
-### Parked ideas
-
-#### Refresh as a visible, tappable object
-**Half built, 2026-09-20 — the indicator ships, the tap does not.** The bottom circle of the control column fills clockwise as the interval runs down and turns into a spinner while the fetch is in flight.
-
-What remains is the control: tap it to pull the next poll forward. That needs a path from a touch to `requestRefresh()` and a decision about what the indicator does while an out-of-turn fetch is running, which is the same spinner but arrived at differently.
-
-Two things this earns beyond looking nice. It answers *is this thing alive* with no separate liveness indicator, which the "updated 47s ago" line it replaced did only weakly. And it makes the honest cost visible — every poll is a real API call that spends a sliver of the budget being displayed — by showing that a manual refresh consumes something that was filling up on its own.
-
-Open question: whether it lives on screen, on `M5.BtnPWR`, or both. Both is probably right, since the physical button is the one input that does not put a fingerprint on the display.
-
-#### The legend as the real bar, annotated
-Rather than a diagram of a bar, show **the actual 5-hour bar with its actual current values**, and point at the pieces: this is your remaining budget, this diamond is where an even burn would have you, this edge is both running out and resetting.
-
-The appeal is vérité — the thing being explained is the thing itself, at the values you are looking at right now, so there is no translation step between the legend and the display.
-
-The risk is space. The bar is 288px wide on a 240px-tall screen, and leader lines to three or four callouts get cramped fast. Worth sketching before building; it either works immediately or it does not work at all.
-
-#### A settings menu on the device
-The panel needs a phone, and reaching for a phone to dim a screen you are sitting in front of is silly. **Decided: little or no menu-diving.** The menu is one screen carrying the statuses and the legend together, not a tree.
-
-#### Over-the-air updates
-The partition table already carries everything needed — `otadata` plus two 6.5 MB app slots, of which the 1.19 MB firmware uses 18% of one. Nothing uses them.
-
-This matters more than it looks for a desk object. Every change today means unplugging the device, finding a USB-C cable, and carrying it to a computer, which is enough friction to stop small improvements from being worth making. It also means the fleet is exactly one device, forever, because nobody else will do that either.
-
-Pairs naturally with the LAN panel: an authenticated upload endpoint there, or plain ArduinoOTA on the same network. The PIN already exists as a credential.
-
-Caution worth stating up front: a bad OTA image on a device with no physical buttons and a screen that may not come up is the one way to make this thing genuinely hard to recover. The dual-slot layout is what protects against that, so any implementation must roll back on a failed boot rather than overwrite in place.
-
-#### The week strip (backlog)
-Seven segments, one per day, showing consumption per day with today in progress. It would answer the one question nothing else here can — *is this week unusual?* — and it is buildable: the device samples 7-day utilization every five minutes and discards every sample, where seven daily snapshots is 28 bytes of NVS. No API offers this, and the desktop tools that show a trend need your Mac's session logs, so it would be genuinely ours.
-
-**Parked as too fragile for now.** The interesting work is not the strip, it is designing every way it degrades: a device flashed four days ago, a device that was unplugged for two of the seven days, a window that reset mid-sample, a boot with no clock so samples cannot be dated. Each needs a defined appearance, and getting any of them wrong produces a chart that lies. Worth doing deliberately later rather than accidentally now.
-
-#### Currency symbol past the right edge
-When extra-usage billing is active, a currency symbol sitting just **beyond the right edge of the 5-hour bar**. The geography already carries the meaning: the right edge is exhaustion, so a symbol past it says *past here, it costs money* without a word of explanation.
-
-Reachable from the header probe we already make — `overage-status` and `overage-utilization` are in the same unified family, two more strings in `RL_HEADERS[]`. No second request.
-
-#### A token that overlaps the end of the bar
-The extra-usage marks ship as a `$` and an `X` in a strip the bar gives up at its own bottom — 20px the bar loses whenever overage is live, and the mark reads as a footnote sitting under the bar rather than as a statement about it.
-
-Worth designing instead as a **token straddling the bar's end edge**, the way the parked currency-symbol idea put the symbol past the right edge of the horizontal bar. The edge is the thing the mark is talking about, so putting the mark on it says *this is what happens past here* with no strip and no height given up. Open questions are contrast — the token has to hold against the bar fill on one side and the background on the other, which probably means a background-coloured ring — and whether `$` and `X` stay legible at a size that doesn't swamp a 48px-wide bar.
+- [ ] **Bring the branch up to date with `main`.** It predates the two-step setup. A trial merge on 2026-12-30 conflicts only in `docs/attribution.md`, but the panel's notes on boot order and setup were written against the old flow, so check them against `main.cpp`. Its `plan.md` changes are already folded in here; keep `main`'s copy.
+- [ ] **Connect WiFi before asking for the PIN.** The panel can't be reached until WiFi is up, so until this changes you can't unlock from a browser.
+- [ ] **Keep the panel answering during boot.** Call `panelService()` inside the PIN, lockout, WiFi, and time-sync waits.
+- [ ] **Check the token against Claude before setup saves it, and go to the keypad without a restart.** Drawn in `docs/sim/storyboard.html`.
+- [ ] **Try the panel on the device.** Unlocking, replacing the token, timezone, WiFi, screen flip, and reset have never run on hardware.
+- [ ] **Update `docs/using.md`, `docs/setup.md`, and `README.md`.** `using.md` says settings can't be changed without a factory reset.
 
 #### On-device menu vs web panel — the split
 Decided by what each can be trusted with. The on-device menu is unauthenticated, so it is **read-mostly**: status you can look at, one harmless control, and a pointer to the thing that does the rest. The web panel is PIN-gated, so it holds everything destructive or sensitive.
@@ -184,14 +74,90 @@ In the web panel, PIN-gated, so it holds everything destructive or sensitive:
 
 The key is the interesting one: a legend for a display that deliberately has no labels on it. Somewhere to answer "what is the diamond?" once, without spending pixels on the dashboard answering it forever.
 
-#### The rest
+### 4. Updates over WiFi
 
-- **Use `M5.BtnPWR`.** A real physical input sitting unused. "Refresh now" fits it, and would free the middle touch zone
-- **A real PIN keypad.** ~~Four digits at one-tap-per-increment is up to 40 taps.~~ Built 2026-09-20; see the decision log.
-- **Token expiry.** `claude setup-token` tokens last a year. Largely solved by the panel's token replacement; a countdown from a stored issue date would still warn before the device simply stops
+Needs the panel. Do it next, because it makes everything after it cheaper to try.
+
+- [ ] **Add over-the-air updates, with rollback on a failed boot.**
+
+The partition table already carries everything needed — `otadata` plus two 6.5 MB app slots, of which the 1.19 MB firmware uses 18% of one. Nothing uses them.
+
+This matters more than it looks for a desk object. Every change today means unplugging the device, finding a USB-C cable, and carrying it to a computer, which is enough friction to stop small improvements from being worth making. It also means the fleet is exactly one device, forever, because nobody else will do that either.
+
+Pairs naturally with the LAN panel: an authenticated upload endpoint there, or plain ArduinoOTA on the same network. The PIN already exists as a credential.
+
+Caution worth stating up front: a bad OTA image on a device with no physical buttons and a screen that may not come up is the one way to make this thing genuinely hard to recover. The dual-slot layout is what protects against that, so any implementation must roll back on a failed boot rather than overwrite in place.
+
+### 5. Icons and the control column
+
+One design sitting, then one export from Figma with `tools/fetch-icons.sh`. Decide where the signal glyph lives before tuning it.
+
+- [ ] **Move the signal glyph to the menu, or keep it.** Its job on the dashboard was the alarm, and the refresh indicator took that over. If it moves, decide what takes the middle circle – service status and the week strip are both looking for a home.
+- [ ] **Tune the control column.** Spinner bars or dots, signal bands ghosted or absent (both in `docs/sim/explore.html` section 7), and how far down `C_CTRL` should go.
+- [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled: right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
+- [ ] **Export a close icon.** The menu's X is drawn in code as a placeholder.
+
+### 6. What the menu says
+
+The menu holds only brightness today. **Decided: little or no menu-diving.** It is one screen carrying the statuses and the legend together, not a tree.
+
+- [ ] **Show WiFi and Claude service status.** Service status needs the fetch design in `docs/design-decisions.md`: detect with our own request outcomes, name with status.claude.com.
+- [ ] **Sketch the legend, then build it if it fits.** See below.
+- [ ] **Say how to reach the panel.**
+
+#### The legend as the real bar, annotated
+Rather than a diagram of a bar, show **the actual 5-hour bar with its actual current values**, and point at the pieces: this is your remaining budget, this diamond is where an even burn would have you, this edge is both running out and resetting.
+
+The appeal is vérité — the thing being explained is the thing itself, at the values you are looking at right now, so there is no translation step between the legend and the display.
+
+The risk is space. The bar now runs the full height of the screen, and leader lines to three or four callouts get cramped fast. Worth sketching before building; it either works immediately or it does not work at all.
+
+---
+
+## Ideas for later
+
+Most likely first.
+
+- **Tap to refresh.** See below. `requestRefresh()` and the touch handling both exist, so this is small.
 - **Sleep or dim on a schedule.** A lit 320x240 panel on a nightstand at 2am is a lot
 - **Respond to ambient light.** The CoreS3 carries an LTR-553 light and proximity sensor on its front panel, and M5Unified may already expose it. Auto-brightness would answer the schedule item above and the "dimmest dot is still too dim / too bright" tuning at once. Fancy, so it belongs to a polish pass, and it is unverified whether the Stack-Chan shell leaves the sensor uncovered
+- **Token expiry.** `claude setup-token` tokens last a year. Largely solved by the panel's token replacement; a countdown from a stored issue date would still warn before the device simply stops
+- **Use `M5.BtnPWR`.** A real physical input sitting unused. "Refresh now" fits it, and would free the middle touch zone
 - **Poll less when idle.** Utilization that hasn't moved in an hour doesn't need a 2-minute poll, and every poll spends the budget it reports on
+
+#### Refresh as a visible, tappable object
+**Half built, 2026-09-20 — the indicator ships, the tap does not.** The bottom circle of the control column fills clockwise as the interval runs down and turns into a spinner while the fetch is in flight.
+
+What remains is the control: tap it to pull the next poll forward. That needs a path from a touch to `requestRefresh()` and a decision about what the indicator does while an out-of-turn fetch is running, which is the same spinner but arrived at differently.
+
+Two things this earns beyond looking nice. It answers *is this thing alive* with no separate liveness indicator, which the "updated 47s ago" line it replaced did only weakly. And it makes the honest cost visible — every poll is a real API call that spends a sliver of the budget being displayed — by showing that a manual refresh consumes something that was filling up on its own.
+
+Open question: whether it lives on screen, on `M5.BtnPWR`, or both. Both is probably right, since the physical button is the one input that does not put a fingerprint on the display.
+
+#### The week strip (backlog)
+Seven segments, one per day, showing consumption per day with today in progress. It would answer the one question nothing else here can — *is this week unusual?* — and it is buildable: the device samples 7-day utilization every five minutes and discards every sample, where seven daily snapshots is 28 bytes of NVS. No API offers this, and the desktop tools that show a trend need your Mac's session logs, so it would be genuinely ours.
+
+**Parked as too fragile for now.** The interesting work is not the strip, it is designing every way it degrades: a device flashed four days ago, a device that was unplugged for two of the seven days, a window that reset mid-sample, a boot with no clock so samples cannot be dated. Each needs a defined appearance, and getting any of them wrong produces a chart that lies. Worth doing deliberately later rather than accidentally now.
+
+### Phase 2 (optional) – Stack-Chan's own capabilities
+- [ ] Swap the plain bars for a face through M5Stack-Avatar, expression driven by five-hour utilization and burn rate
+- [ ] Consider the servo neck – a droop as the budget depletes. Servos are on a rail gated by the PY32 expander that phase 1 leaves off; StackChan-BSP's `setServoPowerEnabled()` is how it comes on
+- [ ] The 12 RGB LEDs are a second display surface and cost almost nothing — a single ambient colour for 5h utilization, readable from across the room with the screen dark
+- [ ] Worth doing once phase one has run clean for a while, not before
+
+### Phase 3 – exceed
+- [ ] Model health mascots pulled from status.claude.com, Mango's approach – public endpoint, no token, cheap to add
+- [ ] Reuse Clawdmeter's mood algorithm (rate of change over a five-minute window) once phase two's face exists – not its art or fonts, which its own README flags as a licensing gray area
+- [ ] Multiple screens cycled by button, ClaudeGauge-style, if one screen stops being enough
+- [ ] **Voice.** CoreS3 has a mic and speaker, and M5Unified exposes both — no BSP needed. Realistic shape is record → ship audio to a service → play the answer, not on-device wake word plus STT. That is a much larger project than phase 1 and pulls in an API key, a second endpoint, and a real audio task. Design constraints it imposes are already honoured (see the decision log)
+- [ ] Explicitly out of scope: dollar spend and Claude Code git or session analytics. That data lives in local logs and git history on the Mac, not anywhere the ESP32 can reach on its own – it would need a host relay like Clawdmeter's, which phase one deliberately avoids
+
+### Stand-ins
+
+What the device does in place of the finished thing, so it isn't mistaken for finished.
+
+- Reset times – shown as durations, not clock times, until the panel can set a timezone.
+- Extra usage – **now displayed** as of 2026-09-20: an inner-stroked vessel holding what the allowance has left, a token inside the bar's end, and state words in the big caption. Rested on three assumptions; one is now measured and false – the overage window is monthly, so the diamond on that bar is misplaced. See *The overage display rested on three assumptions* in `docs/design-decisions.md`. The first header set seen past the wall now pins itself to NVS and prints at every boot, so the capture no longer depends on a console being attached at the moment it happens.
 
 ---
 
@@ -202,14 +168,15 @@ The key is the interesting one: a legend for a display that deliberately has no 
 - **Switch to `/api/oauth/usage`, or read both?** Reading both gives the Opus and Sonnet breakdown *and* `representative-claim`. Costs one extra request.
 - **Does a `claude setup-token` token carry the `user:profile` scope** that `/api/oauth/usage` wants? Sources conflict, and two attempts to test returned 429 rather than an auth verdict — the test itself is rate-limited.
 - **Terms of service.** Consumer terms prohibit automated access except via an API key; `claude setup-token` is Anthropic's own command for automation. See `docs/data-inventory.md`. Unresolved, and an account-owner call.
-- **How does a timezone get onto the device?** Reset times are durations until it has one. `tzMin` defaults to 0 — a real offset, not a marker for unknown — so the wall clock stays gated behind `tzSet`. Track A or the LAN panel; not decided.
-- **OTA: not yet.** The partitions are there and nothing uses them. See the parked entry for why it matters more than it looks.
 
 ---
 
 ## Settled
 
 Decisions as they were made, newest first, so the reasoning survives the session. Display decisions live in `docs/design-decisions.md`; this log is the project-level ones.
+
+### 2026-12-30 — The timezone comes from the panel
+The browser reports its zone, the page preselects it, and the device stores a POSIX rule, so daylight saving changes by itself. Built on the panel's branch, not merged.
 
 ### 2026-09-20 — Smoke, for the two conditions that cannot fix themselves
 The rule is the one already written in the display sketch: the overlay scales with how much of the screen it invalidates. A single failed fetch invalidates nothing — the numbers are as true as they were a second before, and a five-minute-old reading is what the screen shows for most of every interval. What earns an overlay is a condition that cannot get better on its own: the radio down, so the next fetch cannot possibly succeed, or three failures in a row with the radio up, which is the far end rather than one bad request.
@@ -343,6 +310,18 @@ Turn an already-owned Stack-Chan (M5Stack CoreS3) into a standalone desk device 
 - [x] Numbers cross-checked against openUsage on the Mac — they agree
 - [x] Run it for a few real days and watch for drift, or for the headers going away
 
+### Finished tasks
+
+- [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
+- [x] **Confirm the `[CAP]` line with your own eyes.** Done 2026-09-24: `[CAP] no overage header set captured yet`. The dump fires, and the empty answer is the right one — this account has not crossed the wall while the device was watching. Two things that were written here were wrong. The block does not print "in the first two seconds of boot": `apiDumpOverageCapture()` runs at boot progress 95, after WiFi and NTP, so it landed about ten seconds in, after two association attempts. And the window was never the obstacle — the serial tooling was. See the settled entry below, which still describes the USB-switch problem correctly.
+- [x] **A single `AUTH_FAIL` does not mean the password is wrong.** Handled 2026-12-29 in `wifi_setup.cpp`: only two failed handshakes (reason 15 or 204) blame the password, and 202 just causes another try. Caught in the same 2026-09-24 boot log: the radio reported reason 202 `AUTH_FAIL` at 5.2s and reason 2 `AUTH_EXPIRE` at 9.7s against the home network, then associated and fetched normally. The password was correct throughout. Any setup flow that reads the disconnect reason to tell "wrong password" from "network gone" has to retry before it reports a verdict, because a wrong password is a *consistent* auth failure and a single one is just the first attempt. Worth fixing before the setup rework leans on it — a false "that password is wrong" lands in exactly the moment the rework exists to make trustworthy.
+- [x] **Decide the sub-12% headline word.** Settled 2026-11-10 by keeping the number: the headline is always `NN% left`, and `nearly out` and `out` are gone.
+- [x] **Check the panel's bottom rows.** Done 2026-12-29 with `stackchan-test`: the bezel hides none of it, and the `$` can be read. The top captions moved up to match, `V_TITLE_Y` 8 to 0 and `V_HEAD_Y` 29 to 21.
+- [x] **Correct the overage comment in `api.h`.** Done 2026-09-24. The comment had said the presence of an overage header is the signal; it isn't, because `overage-status` rides on ordinary responses too.
+- [x] **Drop the inherited branding.** The setup pages are titled for Usage-Chan, and the footer credits claude-usage-stick by @oauramos as what this is based on.
+- [x] **Put the extra-usage mark on the end of the bar.** The `$` or `X` token sits inside the bar's end. It replaced both the strip at the bottom and the older idea of a currency symbol past the edge.
+- [x] **Clear the menu of rows that do nothing.** Done 2026-11-09. "Refresh interval", "Network", and "Control panel" come back when there is something behind them.
+
 ### Milestones
 
 #### 2026-12-30 — Setup in two steps
@@ -366,3 +345,22 @@ Still worth a few days of watching. A single agreeing sample says the parse is r
 #### 2026-09-04 — Published
 Public repo, MIT, warts and all.
 
+### How setup went wrong at first
+
+*All four are fixed as of 2026-12-30; see the 2026-12-30 milestone above. What follows is how the problem looked before.*
+
+Four things went wrong in practice, in order of severity:
+
+1. **Joining the setup AP drops you off the internet**, so the token has to already be on your clipboard before you switch networks. Nothing on screen or in the portal says so. This was the worst moment in the flow.
+2. **The AP password has to be read off the screen and typed into a phone.**
+3. ~~**PIN entry is up to 40 taps** — nine per digit worst case, plus a confirm each.~~ Fixed 2026-09-20 by the on-screen keypad: four taps, and the fourth submits.
+4. **After setup, nothing tells you where the device is on the LAN.** Moot until the panel exists, then immediately relevant.
+
+`M5GFX` has `lcd.qrcode()` built into `LGFXBase`, so a QR code costs no library and no meaningful flash. That makes fixes 2 and 4 nearly free:
+
+- A **WiFi join QR** on the setup screen, encoding `WIFI:T:WPA;S:UsageChan-A3F2;P:K7M2QRST;;`. iOS and Android camera apps join a network directly from that format. Deletes the typing step.
+- A **portal URL QR** for `http://192.168.4.1` once joined.
+- A line at the top of the portal page: *copy your token before joining this network*. One sentence in `provision.cpp`'s HTML, and it is the cheapest fix of the four.
+- Later, the device's LAN address as a QR on the dashboard, once there is something at that address worth reaching.
+
+Fix 3 is done – the keypad shipped 2026-09-20 (see the decision log). The panel will add a second way in: unlocking from a browser.

@@ -54,7 +54,7 @@ Brightness starts at the middle dot, and setup does not ask about it.
 
 ## Configuration
 
-Everything is set once, during setup. **There is currently no way to change a setting without a factory reset**, apart from brightness. That is the largest gap in the product today and the LAN settings panel is the fix — see `plan.md`, phase 1.5.
+Everything is set once, during setup. **There is currently no way to change a setting without a factory reset**, apart from brightness. That is the largest gap in the product today and the LAN settings panel is the fix — see `plan.md`.
 
 | Setting | Range | Changeable now? |
 |---|---|---|
