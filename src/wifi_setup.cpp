@@ -74,9 +74,12 @@ static const char PAGE_END[] PROGMEM = R"html("></div>
 <p class="hint">Leave the password empty for an open network. Only 2.4 GHz networks work.</p>
 <button id="b">Connect</button></form>
 <div id="w" role="status" hidden><p id="wt"></p></div>
-<div id="d" hidden><div id="next"><p>Next, open this address on the computer or phone that has your Claude token:</p>
-<p class="addr">http://usage-chan.local</p><p class="hint">Or http://<span id="ip"></span>. Both are on the device's screen.</p></div>
-<p>You can close this page. Your phone goes back to your own WiFi by itself.</p></div>
+<div id="d" hidden><div id="next"><p>Next, use the computer or phone that has your Claude token.</p>
+<p><b>On a computer</b>, open this address. Type the http:// too.</p>
+<p class="addr">http://usage-chan.local</p><p class="hint">Or http://<span id="ip"></span>. Both are on the device's screen.</p>
+<p><b>On a phone</b>, close this page, then scan the code on the device's screen.</p>
+<p class="hint">Your phone goes back to your own WiFi by itself.</p></div>
+<p id="bye">You can close this page. Your phone goes back to your own WiFi by itself.</p></div>
 </main><script>
 const $=i=>document.getElementById(i);let name='',misses=0;
 function other(){$('o').hidden=$('n').value!=='';}
@@ -100,7 +103,7 @@ async function poll(){
   try{
     const s=await ask('/status');misses=0;name=s.ssid||name;
     if(s.state==='joined'){
-      show('d','Connected to '+name);$('ip').textContent=s.ip;$('next').hidden=s.reconnect;$('h').focus();
+      show('d','Connected to '+name);$('ip').textContent=s.ip;$('next').hidden=s.reconnect;$('bye').hidden=!s.reconnect;$('h').focus();
       for(let i=0;i<3;i++){try{await ask('/seen');break;}catch(e){}}
       return;
     }

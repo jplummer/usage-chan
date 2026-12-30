@@ -36,7 +36,7 @@ If the phone goes back to your own WiFi partway through, the device shows the fi
 
 ## 3. Give it your token
 
-The device now shows an address on your home network, **http://usage-chan.local**, with its IP address below in case the name doesn't work. Open it on whichever computer or phone has your token. You're on your own WiFi, so the internet works as usual.
+The device now shows an address on your home network, **http://usage-chan.local**, with its IP address below in case the name doesn't work. Open it on whichever computer or phone has your token: type it on a computer, including the `http://`, or scan the code with a phone. You're on your own WiFi, so the internet works as usual.
 
 ```bash
 claude setup-token
@@ -76,7 +76,7 @@ Two columns filling from the bottom – a wide one for the window that binds, us
 | Upload dies at "Changing baud rate" | A stale `upload_speed` on a native-USB board. Nothing was written; reset and see [`flashing.md`](flashing.md) |
 | "Couldn't join" your network | The setup page says why. Usually a wrong password, or a network that is only 5 GHz |
 | "RECONNECT WIFI" | The saved network didn't answer for 20 seconds at boot. Same as step 2. Your token and PIN are kept |
-| `usage-chan.local` won't open | Use the IP address below it, and check that you're on the same network as the device |
+| `usage-chan.local` won't open | Type the `http://` too, because `https` doesn't work. If it still won't open, use the IP address below it, and check that you're on the same network as the device |
 | `API not answering` over the dashboard | Three fetches failed in a row. The serial log's `[FETCH]` line says why: `auth_failed` is a rejected token, most likely expired (tokens last a year); `no_usage_h_200` means this plan publishes no usage headers, expected on Enterprise and API-billed accounts |
 | Wrong PIN | Lockout starts at 5s and doubles with each failure. **Ten wrong attempts wipes the credentials** |
 

@@ -24,7 +24,7 @@ Nothing is blocked. The next few moves are small and listed below.
 
 ### Next up
 
-- [ ] **Finish trying the two-step setup on the device.** Built on the `setup-two-step` branch. Jon's first run from a factory reset worked on 2026-12-30; the wording was revised after that. Check: both codes, a wrong password then the right one, leaving the page partway, the second code opened in Safari, `usage-chan.local` from a computer, and power lost between the steps.
+- [ ] **Unplug the device between the two setup steps.** It should come back at step 2, showing the address. This is the last check before `setup-two-step` merges to `main`, and it needs a factory reset. Jon ran the rest of setup on 2026-12-30 and it worked: the step 2 code scans, `http://usage-chan.local` opens (`https` doesn't), and the iPhone no longer offers to create a password on either page.
 - [ ] **Finish step 2 of setup.** Check the token against Claude before saving it, and go to the keypad without a restart. Drawn in `docs/sim/storyboard.html`.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled — right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.

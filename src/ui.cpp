@@ -941,7 +941,9 @@ void uiSetupWaiting(const char* host) {
     setupStart("STEP 2 OF 2");
     setupHeadline("Waiting for your token", 76, C_TEXT);
     setupText("Paste it into the page you opened.", SCREEN_W / 2, 108, C_TEXT);
-    setupText(host, SCREEN_W / 2, 206, C_DIM);
+    char url[56];
+    snprintf(url, sizeof(url), "http://%s", host);
+    setupText(url, SCREEN_W / 2, 206, C_DIM);
     flush();
 }
 

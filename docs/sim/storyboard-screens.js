@@ -97,7 +97,7 @@
     text(g, 'STEP 2 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
     text(g, 'Waiting for your token', 160, 76, T.stat, T.text, T.bg, TC);
     text(g, 'Paste it into the page you opened.', 160, 108, T.small, T.text, T.bg, TC);
-    text(g, HOST, 160, 206, T.small, T.dim, T.bg, TC);
+    text(g, `http://${HOST}`, 160, 206, T.small, T.dim, T.bg, TC);
   }
 
   function checking(g, T) {
