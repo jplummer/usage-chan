@@ -83,3 +83,5 @@ Two columns filling from the bottom – a wide one for the window that binds, us
 ## Starting over
 
 Get the PIN wrong three times, on purpose if you know it, then hold **Hold to erase and reset** on the lockout screen for five seconds. A countdown runs above the button as you hold; let go to cancel. Getting there takes about 15 seconds of lockouts. That wipes stored settings — WiFi, token, preferences — and returns you to step 2. The firmware is untouched.
+
+With the device plugged into a computer that has this repo, `make erase` does the same thing without the wrong PINs. It asks before erasing anything.

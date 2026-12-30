@@ -92,11 +92,12 @@ Run these from the repo root. `make` on its own lists them.
 make build        # compile only; the device isn't touched
 make flash        # compile and flash the device
 make flash-test   # flash the test build, which cycles canned readings
+make erase        # erase the token, PIN, and WiFi, to start setup over (asks first)
 make watch        # show the serial log (Ctrl-C to quit)
 make sim          # serve the screen simulator (Ctrl-C to quit)
 ```
 
-Quit `make watch` before flashing, since it holds the serial port. `make flash` checks for that and says so.
+Quit `make watch` before flashing or erasing, since it holds the serial port. Both commands check for that and say so.
 
 ## Two things worth knowing before you build
 

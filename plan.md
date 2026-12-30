@@ -8,6 +8,8 @@
 
 ## Where this is now
 
+**Setup takes two steps as of 2026-12-30.** WiFi comes first, from a page on the device's own network. The token and PIN come second, in a normal browser on the home network. Every screen and setup page is drawn, numbered, in `docs/sim/screens.html`.
+
 **2026-09-22.** Running live since 2026-09-04, numbers trustworthy. Everything since has been the display. The public writeup is live at [jonplummer.com/sides/usage-chan](https://jonplummer.com/sides/usage-chan/), and README, `using.md`, and `setup.md` were brought up to date with the vertical dashboard, the keypad, and smoke on 2026-09-22.
 
 The dashboard is vertical: two bottom-anchored columns, fill meaning *what is left*, bottom edge meaning exhaustion, a diamond at even-burn pace and a word naming the gap. Extra usage draws as a vessel with a `$` or red `X` inside the bar's end. Since 2026-11-10 the bars run the full 240 rows, the five-hour window is always the wide column, and the headline is always the amount left; see "The columns stopped trading places" in `docs/design-decisions.md`. The control column carries menu bars, a four-state signal glyph and a refresh indicator that counts down, spins, marks a failure for five seconds and then stays warn-coloured until something works. Two conditions that cannot fix themselves — radio down, or three API failures — veil the screen and put a lozenge on it. PIN entry is a keypad: four taps, not forty.
@@ -24,7 +26,6 @@ Nothing is blocked. The next few moves are small and listed below.
 
 ### Next up
 
-- [ ] **Unplug the device between the two setup steps.** It should come back at step 2, showing the address. This is the last check before `setup-two-step` merges to `main`, and it needs a factory reset. Jon ran the rest of setup on 2026-12-30 and it worked: the step 2 code scans, `http://usage-chan.local` opens (`https` doesn't), and the iPhone no longer offers to create a password on either page.
 - [ ] **Finish step 2 of setup.** Check the token against Claude before saving it, and go to the keypad without a restart. Drawn in `docs/sim/storyboard.html`.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled — right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
@@ -79,7 +80,7 @@ Applies to any screen we rework, not just this one.
 
 #### Smooth out first setup
 
-*2026-12-29: 1, 2 and 4 are built on the `setup-two-step` branch, waiting on a run on the device.*
+*All four are fixed as of 2026-12-30; see the milestone at the bottom. What follows is how the problem looked before.*
 
 Four things went wrong in practice, in order of severity:
 
@@ -185,7 +186,6 @@ The key is the interesting one: a legend for a display that deliberately has no 
 
 #### The rest
 
-- **Ease the token handoff.** Joining the setup AP drops your phone or laptop off the internet, so the token has to be already copied before you switch networks. A QR code on the device pointing at `http://192.168.4.1`, and a note on the setup page telling you to copy the token first, would cover most of the pain
 - **Use `M5.BtnPWR`.** A real physical input sitting unused. "Refresh now" fits it, and would free the middle touch zone
 - **A real PIN keypad.** ~~Four digits at one-tap-per-increment is up to 40 taps.~~ Built 2026-09-20; see the decision log.
 - **Token expiry.** `claude setup-token` tokens last a year. Largely solved by the panel's token replacement; a countdown from a stored issue date would still warn before the device simply stops
@@ -344,6 +344,11 @@ Turn an already-owned Stack-Chan (M5Stack CoreS3) into a standalone desk device 
 - [x] Run it for a few real days and watch for drift, or for the headers going away
 
 ### Milestones
+
+#### 2026-12-30 — Setup in two steps
+Jon ran all of it on the device with an iPhone and a Mac, and it passed: both WiFi codes, a wrong password and then the right one, the token page on each, and finishing on the phone. Losing power between the steps brings the device back at step 2. The token page works at `http://usage-chan.local` but not over `https`. `make erase` puts the device back at the start over USB.
+
+Untested: Android.
 
 #### 2026-09-22 — Writeup published
 The public account of the project is live at [jonplummer.com/sides/usage-chan](https://jonplummer.com/sides/usage-chan/): the vertical layout, extra usage, the simulator, device fonts in Figma, the icon pipeline, the control column, smoke, the keypad, and working with Claude.
