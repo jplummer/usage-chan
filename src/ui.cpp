@@ -821,38 +821,117 @@ void uiBootProgress(int percent, const char* label) {
     flush();
 }
 
-void uiSetupScreen(const char* apName, const char* apPass, bool reconfigure) {
-    g->fillScreen(C_BG);
-
+// ── Setup ─────────────────────────────────────────────────
+// Drawn first in docs/sim/storyboard-screens.js, and ported from there.
+static void setupText(const char* s, int x, int y, uint16_t col) {
     g->setFont(&fonts::Font2);
-    g->setTextDatum(top_center);
-    g->setTextColor(C_ACCENT, C_BG);
-    g->drawString(reconfigure ? "RECONNECT WIFI" : "SETUP", SCREEN_W / 2, 12);
+    g->setTextColor(col, C_BG);
+    g->drawString(s, x, y);
+}
 
-    g->setTextColor(C_DIM, C_BG);
-    g->drawString("Join this WiFi network:", SCREEN_W / 2, 42);
-
+// The largest of three sizes that fits. A network name can be 32 characters.
+static void setupHeadline(const char* s, int y, uint16_t col, bool big = false) {
     g->setFont(&fonts::FreeSansBold18pt7b);
-    g->setTextColor(C_TEXT, C_BG);
-    g->drawString(apName, SCREEN_W / 2, 66);
+    if (!big || g->textWidth(s) > SCREEN_W - 16) g->setFont(&fonts::FreeSansBold12pt7b);
+    if (g->textWidth(s) > SCREEN_W - 16) g->setFont(&fonts::Font2);
+    g->setTextColor(col, C_BG);
+    g->drawString(s, SCREEN_W / 2, y);
+}
 
-    g->setFont(&fonts::Font2);
-    if (apPass && apPass[0]) {
-        g->setTextColor(C_DIM, C_BG);
-        g->drawString("password", SCREEN_W / 2, 112);
-        g->setFont(&fonts::FreeSansBold18pt7b);
-        g->setTextColor(C_TEXT, C_BG);
-        g->drawString(apPass, SCREEN_W / 2, 132);
-        g->setFont(&fonts::Font2);
-    } else {
-        g->setTextColor(C_DIM, C_BG);
-        g->drawString("(open network)", SCREEN_W / 2, 118);
+static void setupStart(const char* title) {
+    g->fillScreen(C_BG);
+    g->setTextDatum(top_center);
+    setupText(title, SCREEN_W / 2, 12, C_ACCENT);
+}
+
+static const char* stepOne(bool reconnect) { return reconnect ? "RECONNECT WIFI" : "STEP 1 OF 2"; }
+
+// The white runs to three edges of the panel. That leaves 16px beside the code,
+// under the four modules the QR spec asks for; an iPhone reads it.
+void uiSetupJoin(const char* apName, const char* apPass, bool reconnect) {
+    g->fillScreen(C_BG);
+    g->fillRect(0, 0, 206, SCREEN_H, TFT_WHITE);
+    char wifi[64];
+    snprintf(wifi, sizeof(wifi), "WIFI:T:WPA;S:%s;P:%s;;", apName, apPass);
+    g->qrcode(wifi, 16, 33, 174, 3, false);
+    g->setTextDatum(top_left);
+    setupText(stepOne(reconnect), 212, 10, C_ACCENT);
+    setupText("Scan with your",  212, 36, C_TEXT);
+    setupText("phone's Camera",  212, 52, C_TEXT);
+    setupText("app. Tap Join",   212, 68, C_TEXT);
+    setupText("once.",           212, 84, C_TEXT);
+    setupText("Keep the camera", 212, 108, C_TEXT);
+    setupText("here for a",      212, 124, C_TEXT);
+    setupText("second code.",    212, 140, C_TEXT);
+    setupText("or join",         212, 158, C_DIM);
+    setupText(apName,            212, 174, C_TEXT);
+    setupText("password",        212, 196, C_DIM);
+    setupText(apPass,            212, 212, C_TEXT);
+    flush();
+}
+
+// The captive portal can't be relied on, and the camera is still aimed here.
+// The white changes sides so this code doesn't look like the first.
+void uiSetupOpenPage() {
+    g->fillScreen(C_BG);
+    g->fillRect(114, 0, 206, SCREEN_H, TFT_WHITE);
+    g->qrcode("http://" SETUP_AP_IP, 129, 32, 175, 2, false);
+    g->setTextDatum(top_left);
+    setupText("CONNECTED",     8, 10, C_ACCENT);
+    setupText("Now scan this", 8, 44, C_TEXT);
+    setupText("to open the",   8, 62, C_TEXT);
+    setupText("setup page.",   8, 80, C_TEXT);
+    setupText("or open",       8, 134, C_DIM);
+    setupText(SETUP_AP_IP,     8, 152, C_TEXT);
+    flush();
+}
+
+void uiSetupPickWifi(bool reconnect) {
+    setupStart(stepOne(reconnect));
+    setupHeadline("Phone connected", 76, C_TEXT);
+    setupText("Pick your WiFi network on the phone", SCREEN_W / 2, 108, C_DIM);
+    setupText("No page? Open " SETUP_AP_IP, SCREEN_W / 2, 206, C_DIM);
+    flush();
+}
+
+void uiSetupWifiFailed(const char* ssid, bool reconnect) {
+    setupStart(stepOne(reconnect));
+    char line[56];
+    snprintf(line, sizeof(line), "Couldn't join %s", ssid);
+    setupHeadline(line, 76, C_CRIT);
+    setupText("Your phone says why", SCREEN_W / 2, 108, C_TEXT);
+    setupText("No page? Open " SETUP_AP_IP, SCREEN_W / 2, 206, C_DIM);
+    flush();
+}
+
+void uiSetupWifiJoined(const char* ssid) {
+    setupStart("CONNECTED");
+    setupHeadline(ssid, 100, C_TEXT, true);
+    flush();
+}
+
+void uiSetupAddress(const char* ssid, const char* host, const char* ip) {
+    setupStart("STEP 2 OF 2");
+    char line[56];
+    snprintf(line, sizeof(line), "On %s. Now open", ssid);
+    setupText(line, SCREEN_W / 2, 38, C_DIM);
+    setupHeadline(host, 58, C_TEXT);
+    if (strcmp(host, ip) != 0) {
+        snprintf(line, sizeof(line), "or %s", ip);
+        setupText(line, SCREEN_W / 2, 88, C_DIM);
     }
+    g->fillRect(96, 112, 128, 128, TFT_WHITE);
+    snprintf(line, sizeof(line), "http://%s", host);
+    g->qrcode(line, 110, 126, 100, 2, false);
+    flush();
+}
 
-    g->setTextColor(C_DIM, C_BG);
-    g->drawString("then open", SCREEN_W / 2, 176);
-    g->setTextColor(C_ACCENT, C_BG);
-    g->drawString("http://192.168.4.1", SCREEN_W / 2, 194);
+// Once the page is open, repeating the address would look out of date.
+void uiSetupWaiting(const char* host) {
+    setupStart("STEP 2 OF 2");
+    setupHeadline("Waiting for your token", 76, C_TEXT);
+    setupText("Paste it into the page you opened", SCREEN_W / 2, 108, C_DIM);
+    setupText(host, SCREEN_W / 2, 206, C_DIM);
     flush();
 }
 
@@ -863,9 +942,7 @@ void uiConnecting(const char* ssid, int attempt) {
     g->setTextColor(C_DIM, C_BG);
     g->drawString("connecting to", SCREEN_W / 2, 92);
 
-    g->setFont(&fonts::FreeSansBold18pt7b);
-    g->setTextColor(C_TEXT, C_BG);
-    g->drawString(ssid, SCREEN_W / 2, 120);
+    setupHeadline(ssid, 120, C_TEXT, true);
 
     // Three dots cycling, so a slow join looks alive rather than hung.
     g->setFont(&fonts::Font2);

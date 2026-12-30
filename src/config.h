@@ -65,6 +65,11 @@
 
 // ── Network ──────────────────────────────────────────────
 #define WIFI_CONNECT_TIMEOUT_S  20
+// The device's own address while it runs its setup network. Not the usual
+// 192.168.4.1, because some home routers hand out 192.168.4.x, and the device
+// is on both networks at once while it tries the home one.
+#define SETUP_AP_IP             "10.10.10.1"
+#define DEVICE_HOST             "usage-chan"   // .local, on the home network
 #define API_TIMEOUT_MS          15000
 #define MESSAGES_ENDPOINT       "https://api.anthropic.com/v1/messages"
 #define ANTHROPIC_VERSION       "2023-06-01"

@@ -39,6 +39,8 @@ sim: ## Serve the screen simulator (Ctrl-C to quit)
 	fi
 	@echo "Dashboard:  http://localhost:$(SIM_PORT)/dashboard.html"
 	@echo "Storyboard: http://localhost:$(SIM_PORT)/storyboard.html"
+	@echo "Screens:    http://localhost:$(SIM_PORT)/screens.html"
+	@python3 tools/pages2js.py
 	python3 -m http.server $(SIM_PORT) --directory docs/sim
 
 # A monitor left running holds the serial port, and the upload then fails with

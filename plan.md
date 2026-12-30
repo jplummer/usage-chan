@@ -24,13 +24,15 @@ Nothing is blocked. The next few moves are small and listed below.
 
 ### Next up
 
+- [ ] **Try the two-step setup on the device.** Built 2026-12-29 on the `setup-two-step` branch, not yet flashed. Needs a factory reset to see from the start. Check: both codes, a wrong password then the right one, leaving the page partway, the second code opened in Safari, `usage-chan.local` from a computer, and power lost between the steps.
+- [ ] **Finish step 2 of setup.** Check the token against Claude before saving it, and go to the keypad without a restart. Drawn in `docs/sim/storyboard.html`.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled — right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
 - [ ] **Move the signal glyph to the menu.** Its job on the dashboard was the alarm, and the refresh indicator took that over. Decide what takes the middle circle — service status and the parked week strip are both looking for a home.
 - [ ] **Tune the control column.** The glyphs are on the device and the colour is one constant, `C_CTRL`. Decide bars or dots, ghosted or absent, and how far down `C_CTRL` should go.
 - [ ] **Decide what colour a failure is.** The countdown after a failure is warn-coloured now, but the mark and the spinner still draw in `C_CTRL` — so the announcement is quieter than the condition it announces. One constant either way.
 - [x] **Confirm the `[CAP]` line with your own eyes.** Done 2026-09-24: `[CAP] no overage header set captured yet`. The dump fires, and the empty answer is the right one — this account has not crossed the wall while the device was watching. Two things that were written here were wrong. The block does not print "in the first two seconds of boot": `apiDumpOverageCapture()` runs at boot progress 95, after WiFi and NTP, so it landed about ten seconds in, after two association attempts. And the window was never the obstacle — the serial tooling was. See the settled entry below, which still describes the USB-switch problem correctly.
-- [ ] **A single `AUTH_FAIL` does not mean the password is wrong.** Caught in the same 2026-09-24 boot log: the radio reported reason 202 `AUTH_FAIL` at 5.2s and reason 2 `AUTH_EXPIRE` at 9.7s against the home network, then associated and fetched normally. The password was correct throughout. Any setup flow that reads the disconnect reason to tell "wrong password" from "network gone" has to retry before it reports a verdict, because a wrong password is a *consistent* auth failure and a single one is just the first attempt. Worth fixing before the setup rework leans on it — a false "that password is wrong" lands in exactly the moment the rework exists to make trustworthy.
+- [x] **A single `AUTH_FAIL` does not mean the password is wrong.** Handled 2026-12-29 in `wifi_setup.cpp`: only two failed handshakes (reason 15 or 204) blame the password, and 202 just causes another try. Caught in the same 2026-09-24 boot log: the radio reported reason 202 `AUTH_FAIL` at 5.2s and reason 2 `AUTH_EXPIRE` at 9.7s against the home network, then associated and fetched normally. The password was correct throughout. Any setup flow that reads the disconnect reason to tell "wrong password" from "network gone" has to retry before it reports a verdict, because a wrong password is a *consistent* auth failure and a single one is just the first attempt. Worth fixing before the setup rework leans on it — a false "that password is wrong" lands in exactly the moment the rework exists to make trustworthy.
 - [ ] **`api.h` contradicts `api.cpp` about the overage headers.** The struct comment says overage state is unset "unless the account is at the wall" and that "presence of the status header is the signal". `api.cpp:197` says the opposite, at length and correctly: presence means nothing, because `overage-status` rides on ordinary responses too, and the wall is marked by `unified-status: rejected`. Confirmed on the wire 2026-09-24 — `status: allowed overage: status=allowed util=0.0` while nowhere near the wall. The code is right and the header comment will mislead the next person to read it.
 - [ ] **Fix the diamond on the overage bar.** It is placed by the base window's elapsed fraction, and the bar underneath it is filling against a month. Either derive the monthly elapsed fraction (the reset is the first of the month, so the start is the first of the previous one) or retire the diamond while overage is drawing.
 - [x] **Decide the sub-12% headline word.** Settled 2026-11-10 by keeping the number: the headline is always `NN% left`, and `nearly out` and `out` are gone.
@@ -76,6 +78,8 @@ That was accurate while the page was his, unmodified. It is already slightly unt
 Applies to any screen we rework, not just this one.
 
 #### Smooth out first setup
+
+*2026-12-29: 1, 2 and 4 are built on the `setup-two-step` branch, waiting on a run on the device.*
 
 Four things went wrong in practice, in order of severity:
 

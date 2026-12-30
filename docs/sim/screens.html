@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usage-Chan sim · every screen</title>
+<link rel="stylesheet" href="sim.css">
+<script src="fonts.js"></script>
+<script src="lgfx.js"></script>
+<script src="icons.js"></script>
+<script src="screens.js"></script>
+<script src="qr.js"></script>
+<script src="storyboard-screens.js"></script>
+<script src="setup-pages.js"></script>
+<style>
+  .grid{align-items:start}
+  .cell canvas{width:100%;height:auto}
+  .cell h3 b{color:var(--accent);margin-right:6px}
+  .cell iframe{width:100%;height:300px;border:1px solid var(--rule);border-radius:10px;background:#191919}
+  .cell textarea{width:100%;min-height:42px;resize:vertical;font:14px/1.4 var(--sans);padding:8px;
+                 color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+  .tools{position:sticky;top:0;z-index:1;background:var(--ground);padding:10px 0;display:flex;gap:14px;
+         align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--rule);font-size:14px}
+  .tools a{color:var(--accent)}
+  .tools button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:600 14px var(--sans);cursor:pointer}
+</style>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">usage-chan · every screen</div>
+    <h1>Every screen, for wordsmithing</h1>
+    <p class="lede">D is the device, W is the WiFi page, T is the token page. Write under any screen, then copy all the notes at once. Notes stay in this browser.</p>
+  </header>
+  <nav class="tools" id="tools"><button id="copy">Copy notes</button><span id="said" role="status"></span></nav>
+  <main id="main" class="wrap" style="margin:0;max-width:none"></main>
+</div>
+<script>
+const g = new LGFX(), T = SCREENS.SHIPPED;
+
+// ── Device ──
+const boot = (percent, bootLabel) => (g, T) => SCREENS.boot(g, T, { percent, bootLabel });
+const lock = (attempt, lockSec, heldMs) => (g, T) => SCREENS.lockout(g, T, { attempt, lockSec, heldMs });
+const err = (title, detail) => (g, T) => SCREENS.error(g, T, { title, detail });
+const dash = extra => (g, T) => SCREENS.dashboard(g, T, {
+  ok: true, h5: 38, e5: 0.52, d7: 31, e7: 0.46, reset5: 'in 2h 24m', reset7: 'in 3d 18h',
+  sevenBinds: false, rssi: -55, ageTxt: '47s', err: '', fetching: false, pollFrac: 0.4,
+  spinPhase: 1, refreshFailed: false, refreshFailing: false, smoke: '', ...extra });
+const extra = (status, remaining, disabledReason = '') =>
+  ({ active: true, status, remaining, resetTxt: 'in 20d 0h', disabledReason });
+const five = o => dash({ h5: 100, e5: 0.8, reset5: 'in 1h 00m', overage: o });
+const seven = o => dash({ d7: 100, e7: 0.8, reset7: 'in 1d 9h', sevenBinds: true, overage: o });
+
+// ── Web pages: the real page, with canned answers from the device ──
+const FAIL = 'fail';
+const NETS = ['HomeNet', 'HomeNet-Guest', 'Neighbor'];
+// Runs before the page's own script. Once the answers run out, requests hang,
+// which freezes the page in that state. Focus is off so frames can't scroll us.
+const stub = answers => `<script>
+  const answers=${JSON.stringify(answers)},later=setTimeout;
+  HTMLElement.prototype.focus=()=>{};
+  window.setTimeout=(f,ms)=>later(f,Math.min(ms,5));
+  window.fetch=()=>new Promise((yes,no)=>{
+    const a=answers.shift();if(a===undefined)return;
+    if(a==='fail')no(new Error('offline'));
+    else yes({ok:a.ok!==false,json:async()=>a,text:async()=>a.text||'OK'});
+  });
+<\/script>`;
+const status = (state, more = {}) => ({ state, ssid: 'HomeNet', problem: '', ip: '192.168.1.47', reconnect: false, ...more });
+const wifi = (answers, after = '') => PAGES.PAGE_TOP.replace('<style>', stub(answers) + '<style>') +
+  NETS.map(n => `<option>${n}</option>`).join('') + PAGES.PAGE_MID + PAGES.PAGE_END + `<script>${after}<\/script>`;
+const token = (answers, after = '') => PAGES.SETUP_HTML.replace('<style>', stub(answers) + '<style>') + `<script>${after}<\/script>`;
+const idle = { ...status('idle'), ssid: '' };
+const failed = problem => [status('failed', { problem }), status('failed', { problem })];
+const pickOther = `$('n').value='';other();`;
+const send = `f.token.value='sk-ant-oat01-example';f.pin.value='1234';f.requestSubmit();`.replace(/\bf\./g, `document.getElementById('f').`);
+
+const PARTS = [
+  { k: 'D', t: 'Device · setup, WiFi', s: [
+    ['Looking for networks', 'First start, before the code appears.', boot(50, 'Looking for WiFi...')],
+    ['First code', 'Until a phone joins.', STORY.join],
+    ['Second code', 'The phone has joined.', STORY.openPage],
+    ['Page is open', 'The phone has loaded the WiFi page.', STORY.joined],
+    ['Joining', 'After Connect. The dots move.', STORY.joining],
+    ['Join failed', 'The reason is on the phone (W8 to W10).', STORY.wifiFailed],
+    ['Joined', 'Until the phone has shown W11 or W12.', STORY.wifiJoined] ] },
+  { k: 'D', t: 'Device · setup, token', s: [
+    ['Address', 'Until someone opens the page.', STORY.address],
+    ['Waiting for the token', 'The page is open.', STORY.waiting] ] },
+  { k: 'D', t: 'Device · WiFi changed later', s: [
+    ['First code', 'The saved WiFi failed at startup. The second code is the same as D3.', STORY.rejoin],
+    ['Page is open', '', (g, T) => STORY.joined(g, T, 'RECONNECT WIFI')],
+    ['Join failed', '', (g, T) => STORY.wifiFailed(g, T, 'RECONNECT WIFI')] ] },
+  { k: 'D', t: 'Device · starting up', s: [
+    ['Startup', '', boot(10, 'Initializing...')],
+    ['Startup', '', boot(30, 'Checking config...')],
+    ['Startup', 'For a moment, before the keypad.', boot(60, 'Enter PIN...')],
+    ['Startup', 'After the PIN. D5 follows, with your network\'s name.', boot(80, 'Connecting WiFi...')],
+    ['Startup', '', boot(90, 'Syncing time...')],
+    ['Startup', '', boot(95, 'Fetching usage...')] ] },
+  { k: 'D', t: 'Device · PIN', s: [
+    ['Keypad', 'No words here at all.', (g, T) => SCREENS.pin(g, T, { entered: 0, pressed: -1 })],
+    ['Keypad, in use', 'Two digits in, finger on 5.', (g, T) => SCREENS.pin(g, T, { entered: 2, pressed: 5 })],
+    ['First wrong PIN', '', lock(1, 5)],
+    ['Third wrong PIN', 'The reset button appears.', lock(3, 20)],
+    ['Holding to reset', '', lock(3, 20, 2300)],
+    ['Reset done', '', err('ERASED', 'Restarting...')],
+    ['Fifth wrong PIN', 'The warning appears.', lock(5, 80)],
+    ['Ninth wrong PIN', '', lock(9, 1280)],
+    ['Tenth wrong PIN', '', err('MAX ATTEMPTS', 'Wiping credentials...')] ] },
+  { k: 'D', t: 'Device · dashboard', s: [
+    ['No reading yet', '', dash({ ok: false, fetching: true, ageTxt: null })],
+    ['Plenty left', '', dash()],
+    ['Ahead of pace', '', dash({ h5: 78, e5: 0.5, d7: 55, reset5: 'in 2h 30m' })],
+    ['Nearly out', '', dash({ h5: 93, e5: 0.97, d7: 55, reset5: 'in 9m' })],
+    ['7-day is the limit', '', dash({ d7: 78, e7: 0.6, reset7: 'in 2d 19h', sevenBinds: true })],
+    ['Extra usage, 5-hour', '', five(extra('allowed', 0.6))],
+    ['Extra usage, nearly gone', '', five(extra('allowed_warning', 0.1))],
+    ['Blocked, 5-hour', 'The reason comes from Claude.', five(extra('rejected', 0, 'out_of_credits'))],
+    ['Extra usage, 7-day', '', seven(extra('allowed', 0.6))],
+    ['Blocked, 7-day', '', seven(extra('rejected', 0, 'out_of_credits'))],
+    ['A refresh failed', 'The X shows for 5 seconds.', dash({ refreshFailed: true, refreshFailing: true })],
+    ['No network', '', dash({ smoke: 'wifi', rssi: 0, ageTxt: '14m' })],
+    ['Claude not answering', 'After three failures in a row.', dash({ smoke: 'api', ageTxt: '14m', refreshFailing: true })],
+    ['Menu', '', (g, T) => SCREENS.menu(g, T, { highlight: -1, brightness: 2 })] ] },
+  { k: 'W', t: 'WiFi page · on the phone', s: [
+    ['Pick a network', '', wifi([idle])],
+    ['Other network', 'Chosen from the end of the list.', wifi([idle], pickOther)],
+    ['No name entered', '', wifi([idle], pickOther + `$('f').requestSubmit();`)],
+    ['Password too short', '', wifi([idle], `$('p').value='short';$('f').requestSubmit();`)],
+    ['Connecting', '', wifi([status('joining'), status('joining')])],
+    ['The phone dropped off', '', wifi([status('joining'), status('joining'), FAIL])],
+    ['Still gone after a while', '', wifi([status('joining'), status('joining'), ...Array(15).fill(FAIL)])],
+    ['Wrong password', '', wifi(failed("HomeNet didn't accept that password."))],
+    ['Network not found', '', wifi(failed("The device can't find HomeNet. It only sees 2.4 GHz networks."))],
+    ['Failed, reason unclear', '', wifi(failed("The device couldn't join HomeNet. Check the password and try again."))],
+    ['Connected', '', wifi([status('joined'), status('joined')])],
+    ['Connected, WiFi changed later', 'No token step.', wifi([status('joined'), status('joined', { reconnect: true })])] ] },
+  { k: 'T', t: 'Token page · on the computer or phone', s: [
+    ['The form', '', token([])],
+    ['Preferences open', '', token([], `document.querySelector('details').open=true;`)],
+    ['Saving', '', token([], send)],
+    ['Token looks wrong', '', token([{ ok: false, text: "That doesn't look like a token. Copy it again and paste the whole thing." }], send)],
+    ['PIN refused', 'Rare. The browser usually objects first, in its own words.', token([{ ok: false, text: 'The PIN has to be exactly 4 digits.' }], send)],
+    ['Couldn\'t encrypt', 'Should never happen.', token([{ ok: false, text: 'Encryption failed.' }], send)],
+    ['Connection lost', '', token([FAIL], send)],
+    ['Saved', '', token([{ ok: true }], send)] ] },
+];
+
+const KEY = 'usage-chan-notes', main = document.getElementById('main'), tools = document.getElementById('tools');
+const notes = JSON.parse(localStorage.getItem(KEY) || '{}'), names = {}, count = {};
+PARTS.forEach((part, i) => {
+  const box = document.createElement('section');
+  box.id = 'part' + i;
+  box.style.scrollMarginTop = '70px';
+  box.innerHTML = `<h2>${part.t}</h2><div class="grid"></div>`;
+  const link = document.createElement('a');
+  link.href = '#part' + i; link.textContent = part.t.replace('Device · ', '').replace(/ · on .*/, '');
+  tools.appendChild(link);
+  for (const [title, when, what] of part.s) {
+    count[part.k] = (count[part.k] || 0) + 1;
+    const id = part.k + count[part.k], cell = document.createElement('div');
+    names[id] = title;
+    cell.className = 'cell'; cell.id = id;
+    cell.innerHTML = `<h3><b>${id}</b>${title}</h3>`;
+    if (typeof what === 'function') {
+      const c = document.createElement('canvas');
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Device screen: ' + title);
+      what(g, T); g.blit(c, 2); cell.appendChild(c);
+    } else {
+      const f = document.createElement('iframe');
+      f.title = title; f.srcdoc = what;
+      f.onload = () => setTimeout(() => { f.style.height = f.contentDocument.querySelector('main,.card').offsetHeight + 60 + 'px'; }, 500);
+      cell.appendChild(f);
+    }
+    if (when) { const p = document.createElement('p'); p.textContent = when; cell.appendChild(p); }
+    const t = document.createElement('textarea');
+    t.placeholder = 'Note for ' + id; t.setAttribute('aria-label', 'Note for ' + id); t.value = notes[id] || '';
+    t.oninput = () => { notes[id] = t.value; localStorage.setItem(KEY, JSON.stringify(notes)); };
+    cell.appendChild(t);
+    box.lastChild.appendChild(cell);
+  }
+  main.appendChild(box);
+});
+document.getElementById('copy').onclick = async () => {
+  const lines = Object.keys(names).filter(id => (notes[id] || '').trim()).map(id => `${id} ${names[id]}: ${notes[id].trim()}`);
+  const said = document.getElementById('said');
+  if (!lines.length) { said.textContent = 'No notes yet'; return; }
+  try { await navigator.clipboard.writeText(lines.join('\n')); said.textContent = `Copied ${lines.length}`; }
+  catch (e) { said.textContent = 'The browser blocked copying'; }
+};
+</script>
+</html>

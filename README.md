@@ -31,21 +31,17 @@ Each poll is itself an API call, so the monitor spends a sliver of the budget it
 
 ## Setup
 
-1. Get a token on your Mac. It's good for a year.
+1. Build and flash. See [`docs/flashing.md`](docs/flashing.md), which covers what lands on the device and what it overwrites.
+
+2. **WiFi, on your phone.** Scan the code on the device with your phone's Camera app to join its network, then scan the second code to open the setup page. Pick your WiFi and enter its password.
+
+3. **Token, in a normal browser.** The device shows an address on your home network, `http://usage-chan.local`. Open it on the computer where you use Claude Code, run this, and paste the result. It's good for a year. Choose a 4-digit PIN on the same page.
 
    ```bash
    claude setup-token
    ```
 
-2. Build and flash. See [`docs/flashing.md`](docs/flashing.md), which covers
-what lands on the device and what it overwrites.
-
-The full walk-through is [`docs/setup.md`](docs/setup.md); the short version follows.
-
-3. On first boot the device has no config, so it opens its own WiFi network —
-`UsageChan-XXXX`, with the password shown on screen. Join it from a phone or laptop; the captive portal opens at `http://192.168.4.1`. Enter your WiFi details, paste the token, and pick a 4-digit PIN.
-
-**Copy the token to your clipboard before you join that network.** Joining the device's AP drops you off the internet, so anything you still needed to look up is out of reach until you're done. This is the awkward moment in the setup.
+The full walk-through is [`docs/setup.md`](docs/setup.md).
 
 The token never goes into the source, into a build flag, or over a cable. It is typed into that page once and stored AES-256-GCM encrypted in flash.
 
@@ -69,6 +65,7 @@ src/
   main.cpp          boot order, PIN loop, WiFi, poll timer
   hal.cpp/.h        CoreS3 bring-up, touch buttons, battery, brightness
   ui.cpp/.h         every screen, drawn into a PSRAM sprite
+  wifi_setup.*      step 1 of setup: the device's own network, joining yours
   config.h          constants
   api.*             ─┐
   crypto.*           │  vendored from claude-usage-stick, MIT, unmodified

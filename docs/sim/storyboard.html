@@ -40,9 +40,9 @@
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">usage-chan · storyboard · proposed, not built</div>
+    <div class="eyebrow">usage-chan · storyboard · built, except the token check (7) and skipping the restart (9)</div>
     <h1>Setting up in two steps</h1>
-    <p class="lede">WiFi first, on the phone. Token second, in a normal browser with the internet working. Today one form asks for both while you're offline in the captive portal.</p>
+    <p class="lede">WiFi first, on the phone. Token second, in a normal browser with the internet working.</p>
   </header>
   <main id="story"></main>
   <section>
@@ -84,9 +84,9 @@
     { t: 'Scan the code', p: 'The phone joins the device\'s own network. Nothing to type. The device asks you to keep the camera there, because a second code is coming. The name and password are there for a computer or an older phone.',
       d: STORY.join, on: 'Phone camera', o: phone('<div class="cam"><i></i><span>Join "UsageChan-A3F2"</span></div>') },
     { t: 'Scan the second code', p: 'As soon as the phone joins, the device shows a code for the setup page. The camera is still pointed at it. If the captive portal opens first, that works too.',
-      d: STORY.openPage, on: 'Phone camera', o: phone('<div class="cam"><i></i><span>Open 192.168.4.1</span></div>') },
+      d: STORY.openPage, on: 'Phone camera', o: phone('<div class="cam"><i></i><span>Open 10.10.10.1</span></div>') },
     { t: 'Pick your WiFi', p: 'The page asks only for things you already know, so there\'s no reason to leave it. The device lists the networks it can hear.',
-      d: STORY.joined, on: 'Phone, setup page', o: sheet('<b>Connect to your WiFi</b><div class="f on">HomeNet</div><div class="f">HomeNet-Guest</div><div class="f">Other network</div><div class="lbl">Password</div><div class="f">••••••••••</div><div class="btn">Connect</div>') },
+      d: STORY.joined, on: 'Phone, setup page', o: sheet('<b>Connect to your WiFi</b><div class="f on">HomeNet</div><div class="f">HomeNet-Guest</div><div class="f">Other network</div><div class="lbl">Password</div><div class="f">correct-horse</div><div class="btn">Connect</div>') },
     { t: 'The device joins', p: 'The phone may drop off for a few seconds. The page stays open and keeps asking until it has an answer.',
       d: STORY.joining, on: 'Phone, setup page', o: sheet('<b>Connecting to HomeNet</b><div>Your phone may lose this network for a few seconds. Keep this page open.</div>') },
     { part: 'Step 2 · Token, in a normal browser' },

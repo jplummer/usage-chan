@@ -6,21 +6,9 @@ Setup happens once. It takes about five minutes, and four of those are waiting f
 
 ## Before you start
 
-**Copy your token to the clipboard first.** This is the awkward part of the current flow and the reason it is called out here rather than buried in step 3. Setting up the device means joining a WiFi network it creates, which drops you off the internet — so anything you still need to look up is out of reach until you are finished.
+You need your home WiFi password, a phone, and whichever computer or phone can give you a Claude token. The token comes second, once the device is on your WiFi, so there's nothing to copy in advance.
 
-On your Mac:
-
-```bash
-claude setup-token
-```
-
-That prints a token beginning `sk-ant-oat01-`. It is good for a year. Copy it.
-
-> **Known rough edge.** We intend to remove this step by asking for the token
-> *after* the device is on your home network, so you never have to prepare
-> anything in advance. See `plan.md`, phase 1.5. Until then, copy first.
-
-You will also invent a **4-digit PIN** during setup. It is the encryption key for the token, it is never stored anywhere, and the device asks for it at every boot. Forgetting it means a factory reset and a fresh token.
+You will invent a **4-digit PIN** during setup. It is the encryption key for the token, it is never stored anywhere, and the device asks for it at every boot. Forgetting it means a factory reset and a fresh token.
 
 ## 1. Flash the firmware
 
@@ -32,28 +20,42 @@ make flash
 
 **There is no over-the-air update.** Every firmware change means a USB-C cable. Settings survive a reflash — NVS sits between the written regions and is not touched — so updating an already-configured device does not mean setting it up again.
 
-## 2. Join the device's network
+## 2. Put the device on your WiFi
 
-On first boot the device has no configuration, so it creates its own WiFi network and shows the details on screen:
+The device opens its own WiFi network and shows a code for joining it.
 
-- **Network:** `UsageChan-XXXX`, where XXXX comes from the device's MAC address
-- **Password:** eight characters, shown on screen, different for every device
+1. Scan the code with your phone's Camera app and tap Join once. Other scanner apps can try to join twice, and the phone then reports a failure even though it's connected.
+2. Keep the camera there. As soon as the phone joins, the device shows a second code, which opens the setup page. The phone may open that page by itself first, and either is fine.
+3. Pick your network, enter its password, and tap Connect. Keep the page open while the device tries it. A wrong password is reported on the page after about seven seconds, and you can try again.
 
-Join it from a phone or laptop. A captive portal should open by itself. If it does not, go to **http://192.168.4.1**.
+From a computer or an older phone, join `UsageChan-XXXX` with the password shown beside the code, then open **http://10.10.10.1**.
 
-## 3. Fill in the form
+**2.4 GHz only.** The device has no 5 GHz radio, so a 5 GHz network won't be in the list.
+
+If the phone goes back to your own WiFi partway through, the device shows the first code again.
+
+## 3. Give it your token
+
+The device now shows an address on your home network, **http://usage-chan.local**, with its IP address below in case the name doesn't work. Open it on whichever computer or phone has your token. You're on your own WiFi, so the internet works as usual.
+
+```bash
+claude setup-token
+```
+
+That prints a token beginning `sk-ant-oat01-`. It's good for a year.
 
 | Field | Notes |
 |---|---|
-| SSID | Your home network. **2.4 GHz only** — the ESP32 has no 5 GHz radio |
-| Password | Leave empty for an open network |
-| OAuth token | The `sk-ant-oat01-` string you copied |
-| Encryption PIN | Exactly four digits |
-| Refresh interval | Default 5 minutes. See "Why five minutes" in [`using.md`](using.md). A device provisioned before the floor moved falls back to this default rather than keeping a stale value |
-| Screen brightness | Changeable later |
-| Device name | Cosmetic today; will become the device's `.local` hostname when the LAN panel lands |
+| Token | The string you copied. Line breaks picked up from the terminal are removed |
+| PIN | Exactly four digits. It encrypts the token |
+| Refresh interval | Under Preferences. Default 5 minutes. See "Why five minutes" in [`using.md`](using.md) |
+| Device name | Under Preferences. Cosmetic today |
 
-Submit. The device encrypts the token with your PIN, writes the encrypted token to flash, and reboots. The form is replaced by what to do next on the device.
+Save. The device encrypts the token with your PIN, writes the encrypted token to flash, and reboots. It doesn't check the token with Claude first; a bad one shows up as `API not answering` on the dashboard.
+
+The page isn't encrypted, so the token crosses your home network in the clear, once. On an open network, anyone nearby could read it.
+
+If the power goes out between steps 2 and 3, the device comes back at step 3.
 
 ## 4. Enter the PIN
 
@@ -74,7 +76,9 @@ Two columns filling from the bottom – a wide one for the window that binds, us
 | Black screen, backlight on | Library version problem, not your fault. See [`display-notes.md`](display-notes.md) |
 | Nothing on the serial monitor | CoreS3 uses native USB, so the port only appears once firmware runs. An empty monitor means it did not get that far — re-run the upload and watch for an esptool error |
 | Upload dies at "Changing baud rate" | A stale `upload_speed` on a native-USB board. Nothing was written; reset and see [`flashing.md`](flashing.md) |
-| "WIFI FAILED", then the setup network reappears | Wrong password, or a 5 GHz network. The device falls back to a WiFi-only portal that keeps your token |
+| "Couldn't join" your network | The setup page says why. Usually a wrong password, or a network that is only 5 GHz |
+| "RECONNECT WIFI" | The saved network didn't answer for 20 seconds at boot. Same as step 2. Your token and PIN are kept |
+| `usage-chan.local` won't open | Use the IP address below it, and check that you're on the same network as the device |
 | `API not answering` over the dashboard | Three fetches failed in a row. The serial log's `[FETCH]` line says why: `auth_failed` is a rejected token, most likely expired (tokens last a year); `no_usage_h_200` means this plan publishes no usage headers, expected on Enterprise and API-billed accounts |
 | Wrong PIN | Lockout starts at 5s and doubles with each failure. **Ten wrong attempts wipes the credentials** |
 

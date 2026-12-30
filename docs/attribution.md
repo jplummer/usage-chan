@@ -14,14 +14,15 @@ There is no separate copy of upstream's licence file. MIT asks that the copyrigh
 |---|---|---|
 | `src/crypto.cpp`, `src/crypto.h` | AES-256-GCM token encryption, key derived from the 4-digit PIN salted with the chip MAC | No |
 | `src/certs.cpp`, `src/certs.h` | Root CA bundle for the TLS connection | No |
-| `src/provision.h`, `src/app_state.h` | Portal entry point; the globals shared between `main.cpp` and the portal | No |
+| `src/provision.h` | Token portal entry point | **Yes** — one function, now for the token only |
+| `src/app_state.h` | The globals shared between `main.cpp` and the portal | No |
 | `src/api.cpp`, `src/api.h` | The HTTPS POST to `api.anthropic.com/v1/messages` and the rate-limit response headers it reads back | **Yes** — also collects `representative-claim`, the server's own answer to which window binds |
-| `src/provision.cpp` | The captive portal: SoftAP, DNS catch-all, setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate. After saving, the form gives way to what to do next on the device, and a dropped connection no longer reports success |
+| `src/provision.cpp` | The token page: setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate. After saving, the form gives way to what to do next on the device, and a dropped connection no longer reports success. WiFi setup moved out to `wifi_setup.cpp`, and the page is served on the home network |
 | `src/settings.cpp`, `src/settings.h` | NVS reads and writes, the timezone helper, the hostname slug | **Yes** — an out-of-range `poll_sec` falls back to the default rather than clamping to the floor; `Settings` gains a `tzSet` flag |
 
-**Changes are kept minimal on purpose**, so a `diff` against upstream stays readable and a fix over there can be pulled in cheaply. Four files have diverged and each says so in its own header, at the point of the change; the rest are byte-identical below the SPDX block.
+**Changes are kept minimal on purpose**, so a `diff` against upstream stays readable and a fix over there can be pulled in cheaply. Several files have diverged and each says so in its own header, at the point of the change; the rest are byte-identical below the SPDX block.
 
-Two consequences of that restraint. `settings.h` still declares fields this project never reads (`uiMode`, `dwellS`, `scrMask`, `mdlMask` — the carousel and mascot settings from upstream's larger UI); they cost a few bytes of NVS and buy a clean diff. And `provision.cpp` still serves upstream's setup page, still credited to @oauramos in its footer, which is correct — that page is his work.
+Two consequences of that restraint. `settings.h` still declares fields this project never reads (`uiMode`, `dwellS`, `scrMask`, `mdlMask` — the carousel and mascot settings from upstream's larger UI); they cost a few bytes of NVS and buy a clean diff. And `provision.cpp` serves a page reworked from upstream's, so its footer says it is based on claude-usage-stick by @oauramos.
 
 ## Written for this project (© 2026 Jon Plummer, MIT)
 

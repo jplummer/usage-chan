@@ -54,13 +54,13 @@ The brightness picked in the setup portal is no longer honoured — it writes th
 
 ## Configuration
 
-Everything is set once through the setup portal. **There is currently no way to change a setting without a factory reset**, apart from brightness. That is the largest gap in the product today and the LAN settings panel is the fix — see `plan.md`, phase 1.5.
+Everything is set once, during setup. **There is currently no way to change a setting without a factory reset**, apart from brightness. That is the largest gap in the product today and the LAN settings panel is the fix — see `plan.md`, phase 1.5.
 
 | Setting | Range | Changeable now? |
 |---|---|---|
 | Brightness | five dots | Yes, in the menu |
 | Refresh interval | 2–15 min, default 5 | No — but a stored value from before the floor moved is treated as stale and falls back to the 5-minute default, so no re-provision is needed to get there |
-| WiFi credentials | | Only via the recovery portal, after three failed connects |
+| WiFi credentials | | Only when the saved network fails at boot, which reopens WiFi setup and keeps the token |
 | Token | | No. Factory reset only |
 | PIN | | No. Factory reset only |
 | Device name | | No |

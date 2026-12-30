@@ -14,8 +14,17 @@ void uiInit();
 
 // Boot + setup
 void uiBootProgress(int percent, const char* label);
-void uiSetupScreen(const char* apName, const char* apPass, bool reconfigure = false);
 void uiConnecting(const char* ssid, int attempt = 0);
+
+// Setup, in the order they appear. Step 1 is WiFi, step 2 is the token; when
+// only the WiFi is being replaced, `reconnect` drops the step number.
+void uiSetupJoin(const char* apName, const char* apPass, bool reconnect);
+void uiSetupOpenPage();
+void uiSetupPickWifi(bool reconnect);
+void uiSetupWifiFailed(const char* ssid, bool reconnect);
+void uiSetupWifiJoined(const char* ssid);
+void uiSetupAddress(const char* ssid, const char* host, const char* ip);
+void uiSetupWaiting(const char* host);
 
 // PIN entry, on a keypad. `entered` is how many digits are in (0..4) and
 // `pressed` is the key currently under a finger, or -1 for none.

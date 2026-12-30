@@ -7,6 +7,8 @@
 <script src="icons.js"></script>
 <script src="screens.js"></script>
 <script src="variants.js"></script>
+<script src="qr.js"></script>
+<script src="storyboard-screens.js"></script>
 <style>
   .grid canvas{width:100%;height:auto}
   .swatches{display:flex;gap:10px;flex-wrap:wrap}
@@ -136,7 +138,7 @@
     pinCells.push({ c: cell($('pingrid'), 'keypad (shipped)'), fn: SCREENS.pin, f });
     pinCells.push({ c: cell($('pingrid'), 'keypad, first sketch'), fn: VARIANTS.pinKeypad, f });
   }
-  const INTS = [['boot', SCREENS.boot], ['setup', SCREENS.setup], ['connecting', SCREENS.connecting],
+  const INTS = [['boot', SCREENS.boot], ['setup', STORY.join], ['connecting', SCREENS.connecting],
                 ['lockout', SCREENS.lockout],
                 ['lockout, reset held', (g, T, s) => SCREENS.lockout(g, T, { ...s, attempt: 5, lockSec: 80, heldMs: 2300 })], ['error', SCREENS.error]];
   for (const f of ['Font2', 'cand']) for (const [n, fn] of INTS)

@@ -7,7 +7,8 @@
  * which both contradicted DEFAULT_POLL_SEC and polled far harder than these
  * endpoints tolerate. Now 120/300/600/900 with 300 selected. A saved form is
  * replaced by what happens next on the device, and a dropped connection no
- * longer reports success.
+ * longer reports success. WiFi details moved to wifi_setup.cpp, so this page
+ * is served on the home network, with the internet working.
  *
  * See docs/attribution.md.
  */
@@ -15,24 +16,23 @@
 #include "crypto.h"
 #include "ui.h"
 #include "config.h"
+#include "wifi_setup.h"
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
-#include <DNSServer.h>
+#include <ESPmDNS.h>
 #include <Preferences.h>
 
 static WebServer  webServer(80);
-static DNSServer  dnsServer;
 static Preferences prefs;
-static const byte DNS_PORT = 53;
-static bool       s_reconfig = false;
+static bool       s_pageOpen = false;
 
 static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Claude Monitor Setup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usage-Chan setup</title>
 <style>
   :root{--bg:#191919;--card:#252525;--border:#3a3a3a;--text:#e0e0e0;
         --dim:#888;--accent:#e8733a;--cyan:#f0a050;--red:#f66}
@@ -62,6 +62,7 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
   .divider{border-top:1px solid var(--border);margin:12px 0 10px}
   .section-label{font-size:.75em;color:var(--dim);text-transform:uppercase;
                  letter-spacing:1px;margin-bottom:10px}
+  summary{color:var(--dim);font-size:.85em;margin:14px 0 10px;cursor:pointer}
   #done ol{margin:0 0 14px;padding-left:22px}
   #done li{margin-bottom:10px;line-height:1.4}
   .footer{margin-top:14px;text-align:center;font-size:.75em;color:var(--dim)}
@@ -70,43 +71,27 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
 </head>
 <body>
 <div class="card">
-  <h1>Claude Usage Monitor</h1>
-  <p class="sub">One-time setup. Token is AES-256 encrypted on device only.</p>
+  <h1>Connect your Claude account</h1>
+  <p class="sub">Run <code>claude setup-token</code> in a terminal, then paste the result here.</p>
 
   <form id="f">
-    <div class="section-label">WiFi Network (2.4 GHz only)</div>
     <div class="field">
-      <label for="ssid">SSID</label>
-      <input id="ssid" name="ssid" required maxlength="32" autocomplete="off"
-             placeholder="Your WiFi network name">
-    </div>
-    <div class="field">
-      <label for="wifipass">Password</label>
-      <input id="wifipass" name="wifipass" type="password" maxlength="64"
-             autocomplete="off" placeholder="Leave empty for open network">
-    </div>
-
-    <div class="divider"></div>
-    <div class="section-label">Claude Credentials</div>
-
-    <div class="field">
-      <label for="token">OAuth Token</label>
-      <input id="token" name="token" type="password" required maxlength="256"
+      <label for="token">Token</label>
+      <input id="token" name="token" type="password" required maxlength="400"
              autocomplete="off" placeholder="sk-ant-oat01-...">
-      <div class="hint">Run <code>claude setup-token</code> in terminal to generate (valid 1 year)</div>
+      <div class="hint">It lasts a year.</div>
     </div>
     <div class="field">
-      <label for="pin">Encryption PIN</label>
-      <input id="pin" name="pin" type="password" required class="pin-input"
-             pattern="\d{4}" minlength="4" maxlength="4" inputmode="numeric"
+      <label for="pin">Choose a 4-digit PIN</label>
+      <input id="pin" name="pin" type="text" required class="pin-input"
+             pattern="[0-9]{4}" minlength="4" maxlength="4" inputmode="numeric"
              autocomplete="off" placeholder="····">
-      <div class="hint">Exactly 4 digits. You'll enter this on the device's keypad at each boot.</div>
-      <div class="warn">PIN is never stored anywhere. Forget it = factory reset.</div>
+      <div class="hint">The PIN encrypts your token on the device. You'll enter it each time the device restarts.
+        It isn't stored, so if you forget it you'll need to set up again.</div>
     </div>
 
-    <div id="prefs">
-    <div class="divider"></div>
-    <div class="section-label">Preferences</div>
+    <details>
+    <summary>Preferences</summary>
 
     <div class="row">
       <div class="field">
@@ -118,14 +103,6 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
           <option value="900">15 min</option>
         </select>
       </div>
-      <div class="field">
-        <label for="brightness">Screen brightness</label>
-        <select id="brightness" name="brightness">
-          <option value="1">Dim</option>
-          <option value="2" selected>Normal</option>
-          <option value="3">Bright</option>
-        </select>
-      </div>
     </div>
 
     <div class="field">
@@ -133,9 +110,9 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
       <input id="device_name" name="device_name" maxlength="32"
              placeholder="Claude Monitor" autocomplete="off">
     </div>
-    </div>
+    </details>
 
-    <button type="submit" id="btn">Save & Reboot Device</button>
+    <button type="submit" id="btn">Save token</button>
     <div id="status" role="status"></div>
   </form>
 
@@ -143,19 +120,19 @@ static const char SETUP_HTML[] PROGMEM = R"rawhtml(<!DOCTYPE html>
     <ol>
       <li>Wait a few seconds for the keypad to appear.</li>
       <li>Enter your 4-digit PIN on the device.</li>
-      <li>It joins your WiFi and shows your Claude usage.</li>
+      <li>It shows your Claude usage.</li>
     </ol>
-    <p class="hint">If the device shows its setup network again, it couldn't join your WiFi.
-      Rejoin that network and check the WiFi name and password. Leave the token and PIN empty to keep the ones you just set.</p>
-    <p class="hint">You can close this page. Your phone or computer will leave the setup network by itself.</p>
+    <p class="hint">You can close this page.</p>
   </div>
-  <div class="footer">Claude Usage Stick · made by
-    <a href="https://github.com/oauramos">@oauramos</a></div>
+  <div class="footer">Based on
+    <a href="https://github.com/oauramos/claude-usage-stick">claude-usage-stick</a> by @oauramos</div>
 </div>
 
 <script>
 document.getElementById('f').addEventListener('submit',async(e)=>{
   e.preventDefault();
+  // A token copied from a terminal can carry line breaks.
+  const tk=document.getElementById('token');tk.value=tk.value.replace(/\s+/g,'');
   const btn=document.getElementById('btn'),st=document.getElementById('status');
   btn.disabled=true;st.className='';st.textContent='Encrypting and saving...';
   try{
@@ -167,7 +144,7 @@ document.getElementById('f').addEventListener('submit',async(e)=>{
   }catch(x){
     // The answer never arrived, so it may or may not have saved. Keep the form.
     st.className='err';btn.disabled=false;
-    st.textContent='Lost the connection to the device. If its screen asks for your PIN, setup worked. If not, rejoin its network and save again.';
+    st.textContent='Lost the connection to the device. If its screen asks for your PIN, setup worked. If not, save again.';
   }
 });
 function showDone(){
@@ -179,29 +156,21 @@ function showDone(){
   h.tabIndex=-1;h.style.outline='none';h.focus();
   scrollTo(0,0);
 }
-fetch('/portal-info').then(r=>r.json()).then(i=>{
-  if(!i.reconfig)return;
-  document.querySelector('h1').textContent='Reconnect WiFi';
-  document.querySelector('.sub').textContent='Update the WiFi details below. Token, PIN and preferences are kept unless you enter new credentials.';
-  document.getElementById('token').required=false;
-  document.getElementById('pin').required=false;
-  document.getElementById('prefs').style.display='none';
-}).catch(()=>{});
 </script>
 </body>
 </html>)rawhtml";
 
 static void handleRoot() {
+    // A phone still on the setup network may ask for this by itself. Only a
+    // visit over the home network means someone has found the address.
+    if (webServer.client().localIP() == WiFi.localIP()) s_pageOpen = true;
     webServer.send(200, "text/html", FPSTR(SETUP_HTML));
 }
 
 static void handleProvision() {
-    String ssid       = webServer.arg("ssid");
-    String wifipass   = webServer.arg("wifipass");
     String token      = webServer.arg("token");
     String pin        = webServer.arg("pin");
     String pollStr    = webServer.arg("poll_sec");
-    String brightStr  = webServer.arg("brightness");
     String nameStr    = webServer.arg("device_name");
 
     // Device-side PIN entry is exactly 4 digits (enterPin in main.cpp) — anything
@@ -209,35 +178,27 @@ static void handleProvision() {
     bool pinOk = pin.length() == 4;
     for (size_t i = 0; pinOk && i < 4; i++) pinOk = isDigit(pin[i]);
 
-    // Reconfigure mode: token + PIN both empty means "keep the stored blob".
-    bool keepBlob = s_reconfig && token.isEmpty() && pin.isEmpty();
-    if (ssid.isEmpty() || (!keepBlob && (token.isEmpty() || !pinOk))) {
-        webServer.send(400, "text/plain", s_reconfig
-            ? "SSID is required. To replace the token, fill in both token and a 4-digit PIN; leave both empty to keep the stored one."
-            : "Missing fields, or PIN is not exactly 4 digits.");
+    if (token.isEmpty() || token.length() > 255) {
+        webServer.send(400, "text/plain", "That doesn't look like a token. Copy it again and paste the whole thing.");
+        return;
+    }
+    if (!pinOk) {
+        webServer.send(400, "text/plain", "The PIN has to be exactly 4 digits.");
         return;
     }
 
     EncryptedBlob blob;
-    if (!keepBlob && !encryptToken(token.c_str(), pin.c_str(), blob)) {
+    if (!encryptToken(token.c_str(), pin.c_str(), blob)) {
         webServer.send(500, "text/plain", "Encryption failed.");
         return;
     }
 
     prefs.begin(NVS_NAMESPACE, false);
-    prefs.putString("ssid", ssid);
-    prefs.putString("wifipass", wifipass);
-    if (!keepBlob) prefs.putBytes("blob", &blob, sizeof(blob));
-    if (!s_reconfig) {
-        // First-run setup records the preferences too; the reconfigure portal
-        // hides that section and leaves them untouched.
-        int pollSec = pollStr.isEmpty() ? DEFAULT_POLL_SEC : constrain(pollStr.toInt(), MIN_POLL_SEC, MAX_POLL_SEC);
-        int bright  = brightStr.isEmpty() ? DEFAULT_BRIGHTNESS : constrain(brightStr.toInt(), 0, 3);
-        if (nameStr.isEmpty()) nameStr = "Claude Monitor";
-        prefs.putInt("poll_sec", pollSec);
-        prefs.putInt("brightness", bright);
-        prefs.putString("dev_name", nameStr);
-    }
+    prefs.putBytes("blob", &blob, sizeof(blob));
+    int pollSec = pollStr.isEmpty() ? DEFAULT_POLL_SEC : constrain(pollStr.toInt(), MIN_POLL_SEC, MAX_POLL_SEC);
+    if (nameStr.isEmpty()) nameStr = "Claude Monitor";
+    prefs.putInt("poll_sec", pollSec);
+    prefs.putString("dev_name", nameStr);
     prefs.putBool("provisioned", true);
     prefs.end();
 
@@ -246,35 +207,37 @@ static void handleProvision() {
     ESP.restart();
 }
 
-static void handlePortalInfo() {
-    webServer.send(200, "application/json",
-                   s_reconfig ? "{\"reconfig\":true}" : "{\"reconfig\":false}");
-}
-
 static void handleNotFound() {
-    webServer.sendHeader("Location", "http://192.168.4.1/", true);
-    webServer.send(302, "text/plain", "");
+    webServer.send(404, "text/plain", "Not found");
 }
 
-void runProvisioningPortal(const char* apName, const char* apPass, bool reconfigure) {
-    s_reconfig = reconfigure;
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(apName, apPass);
-    delay(100);
-
-    dnsServer.start(DNS_PORT, "*", WiFi.softAPIP());
+void runTokenPortal(const char* ssid) {
+    const bool named = MDNS.begin(DEVICE_HOST);
+    if (named) MDNS.addService("http", "tcp", 80);
+    const String ip = WiFi.localIP().toString();
+    const String host = named ? String(DEVICE_HOST ".local") : ip;
 
     webServer.on("/", HTTP_GET, handleRoot);
     webServer.on("/provision", HTTP_POST, handleProvision);
-    webServer.on("/portal-info", HTTP_GET, handlePortalInfo);
     webServer.onNotFound(handleNotFound);
     webServer.begin();
+    uiSetupAddress(ssid, host.c_str(), ip.c_str());
 
-    uiSetupScreen(apName, apPass, reconfigure);
-
+    // The phone may still be reading the last page of step 1. Leave the setup
+    // network up until it goes, or for a minute.
+    const uint32_t startMs = millis();
+    bool apUp = true, shownWaiting = false;
     while (true) {
-        dnsServer.processNextRequest();
         webServer.handleClient();
+        const uint32_t up = millis() - startMs;
+        if (apUp && (up > 60000 || (up > 3000 && WiFi.softAPgetStationNum() == 0))) {
+            apUp = false;
+            wifiSetupEnd();
+        }
+        if (s_pageOpen && !shownWaiting) {
+            shownWaiting = true;
+            uiSetupWaiting(host.c_str());
+        }
         delay(2);
     }
 }

@@ -3,15 +3,14 @@
  * SPDX-FileCopyrightText: 2026 oauramos
  *
  * Vendored from claude-usage-stick (github.com/oauramos/claude-usage-stick).
- * Unmodified.
+ * Modified: the portal now asks only for the token, PIN and preferences, on the
+ * home network. WiFi moved to wifi_setup.h.
  *
  * See docs/attribution.md.
  */
 #pragma once
 
-// Starts WiFi AP, serves captive portal at 192.168.4.1.
-// Blocks until user submits config. Encrypts token, saves to NVS, reboots.
-// With reconfigure=true (device already provisioned, WiFi unreachable) the
-// portal updates only the WiFi credentials by default: token/PIN may be left
-// empty to keep the stored blob, and preferences are not touched.
-void runProvisioningPortal(const char* apName, const char* apPass, bool reconfigure = false);
+// Step 2 of setup. Needs the device already on the home network. Serves a page at
+// usage-chan.local that takes the token and PIN, encrypts the token, saves it to
+// NVS and reboots. Never returns.
+void runTokenPortal(const char* ssid);

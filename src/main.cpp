@@ -27,6 +27,7 @@
 #include "settings.h"
 #include "app_state.h"
 #include "provision.h"
+#include "wifi_setup.h"
 #include "api.h"
 #include "fetcher.h"
 #include "clock.h"
@@ -80,19 +81,6 @@ static bool connectWiFi(const char* ssid, const char* pass) {
         if (ticks > WIFI_CONNECT_TIMEOUT_S * 2) return false;
     }
     return true;
-}
-
-static void makeApCreds(char* apName, size_t nameLen, char* apPass, size_t passLen) {
-    uint8_t mac[6];
-    esp_efuse_mac_get_default(mac);
-    snprintf(apName, nameLen, "UsageChan-%02X%02X", mac[4], mac[5]);
-
-    static const char alphabet[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    uint8_t rnd[8];
-    esp_fill_random(rnd, sizeof(rnd));
-    size_t n = (passLen > 9) ? 8 : passLen - 1;
-    for (size_t i = 0; i < n; i++) apPass[i] = alphabet[rnd[i] % (sizeof(alphabet) - 1)];
-    apPass[n] = '\0';
 }
 
 // Asks the worker on core 0 for a fetch and returns immediately. Nothing here
@@ -248,11 +236,14 @@ void setup() {
 
     uiBootProgress(30, "Checking config...");
     if (!settingsIsProvisioned()) {
-        uiBootProgress(50, "No config found");
-        delay(400);
-        char apName[24], apPass[9];
-        makeApCreds(apName, sizeof(apName), apPass, sizeof(apPass));
-        runProvisioningPortal(apName, apPass);   // never returns
+        // WiFi first, token second. If the WiFi is already saved, power was
+        // lost between the two, so pick up at the token.
+        settingsLoad(g_settings);
+        if (!g_settings.ssid[0] || !connectWiFi(g_settings.ssid, g_settings.wifipass)) {
+            runWifiSetup(false);
+            settingsLoad(g_settings);
+        }
+        runTokenPortal(g_settings.ssid);   // never returns
         return;
     }
 
@@ -265,12 +256,12 @@ void setup() {
 
     uiBootProgress(80, "Connecting WiFi...");
     if (!connectWiFi(g_settings.ssid, g_settings.wifipass)) {
-        // A dead network drops into the reconfigure portal rather than looping
-        // through reboots forever. Token and PIN are kept.
-        char apName[24], apPass[9];
-        makeApCreds(apName, sizeof(apName), apPass, sizeof(apPass));
-        runProvisioningPortal(apName, apPass, true);   // never returns
-        return;
+        // A dead network opens WiFi setup rather than looping through reboots
+        // forever. Token and PIN are kept, and boot carries on once it joins.
+        runWifiSetup(true);
+        delay(3000);         // let the phone read the last page
+        wifiSetupEnd();
+        settingsLoad(g_settings);
     }
 
     uiBootProgress(90, "Syncing time...");

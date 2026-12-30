@@ -735,7 +735,7 @@
   }
 
   // ── Interstitials, as shipped ───────────────────────────
-  // Boot, setup, connecting, lockout and error. Ported from ui.cpp so the
+  // Boot, connecting, lockout and error. Ported from ui.cpp so the
   // look-and-feel pass can judge every screen the device shows, not just the
   // one it shows most.
   function boot(g, T, s) {
@@ -750,24 +750,6 @@
     if (fw > 0) g.fillRoundRect(bx, by, fw, bh, 3, T.accent);
     g.setTextColor(T.dim, T.bg);
     g.drawString(s.bootLabel || '', 160, 178);
-  }
-
-  function setup(g, T, s) {
-    g.fillScreen(T.bg);
-    g.setFont(T.small); g.setTextDatum(TC); g.setTextColor(T.accent, T.bg);
-    g.drawString(s.reconfigure ? 'RECONNECT WIFI' : 'SETUP', 160, 12);
-    g.setTextColor(T.dim, T.bg);
-    g.drawString('Join this WiFi network:', 160, 42);
-    g.setFont(T.title); g.setTextColor(T.text, T.bg);
-    g.drawString(s.apName || 'UsageChan-A3F2', 160, 66);
-    g.setFont(T.small); g.setTextColor(T.dim, T.bg);
-    g.drawString('password', 160, 112);
-    g.setFont(T.title); g.setTextColor(T.text, T.bg);
-    g.drawString(s.apPass || 'K7M2QRST', 160, 132);
-    g.setFont(T.small); g.setTextColor(T.dim, T.bg);
-    g.drawString('then open', 160, 176);
-    g.setTextColor(T.accent, T.bg);
-    g.drawString('http://192.168.4.1', 160, 194);
   }
 
   function connecting(g, T, s) {
@@ -833,7 +815,7 @@
               V_DOT_RING, V_DOT_R, V_FAIL_HOLD_MS,
               V_MENU_HIT_L, V_MENU_HIT_T, V_MENU_HIT_R, V_MENU_HIT_B };
 
-  window.SCREENS = { SHIPPED, dashboard, menu, pin, pinKeyAt, boot, setup, connecting, lockout, error,
+  window.SCREENS = { SHIPPED, dashboard, menu, pin, pinKeyAt, boot, connecting, lockout, error,
                      paceColor, drawPaceTick, drawPaceCaption, paceWord, overageWord, drawVBar,
                      drawMarkX, captionY, drawToken, outlinedGlyph, V,
                      ctrlDisc, ctrlRing, ctrlWedge, ctrlSpokes,
