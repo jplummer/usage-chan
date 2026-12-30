@@ -73,6 +73,18 @@ int halBatPercent() {
     return (p < 0 || p > 100) ? -1 : p;
 }
 
+int halIsCharging() {
+    // Three answers, not two. M5Unified returns is_charging_t, and the third
+    // value is charge_unknown -- so this switches on the enum rather than
+    // casting it, because charge_unknown is 2 and would otherwise arrive as
+    // "yes, on power" on a board or a moment that cannot report.
+    switch (M5.Power.isCharging()) {
+        case m5::Power_Class::is_charging:    return 1;
+        case m5::Power_Class::is_discharging: return 0;
+        default:                              return -1;   // charge_unknown
+    }
+}
+
 // Five levels, spread roughly evenly in perceived brightness rather than in
 // PWM value. None of them is off: this is a desk device for working hours, and
 // a screen you cannot see is a screen that is not doing its job. The old table

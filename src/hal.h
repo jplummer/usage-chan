@@ -26,6 +26,14 @@ bool halBtnAIsPressed();
 bool halBtnBIsPressed();
 
 int  halBatPercent();
+
+// 1 = on power, 0 = running on the battery, -1 = the PMIC would not say.
+// Tri-state for the same reason halBatPercent() returns -1: a caller that
+// cannot tell should hide the claim rather than pick one. A bool would be
+// worse than useless here — M5Unified's is_charging_t is an enum whose third
+// value, charge_unknown, is 2, so casting it to bool reports "on power"
+// exactly when the answer is not known.
+int  halIsCharging();
 // 0..BRIGHTNESS_LEVELS-1, mapped to panel 32/64/110/175/255. There is no off:
 // the lowest level is dim, because a stored "off" once booted a device dark
 // with no visible way back.

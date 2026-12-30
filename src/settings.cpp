@@ -4,7 +4,9 @@
  *
  * Vendored from claude-usage-stick (github.com/oauramos/claude-usage-stick).
  * Modified: an out-of-range poll_sec now falls back to DEFAULT_POLL_SEC rather
- * than clamping to the nearest bound. See the comment at the change.
+ * than clamping to the nearest bound. See the comment at the change. The
+ * timezone also gained a POSIX rule string alongside upstream's fixed minute
+ * offset, so the device changes over for daylight saving on its own.
  *
  * See docs/attribution.md.
  */
@@ -46,6 +48,10 @@ void settingsLoad(Settings& s) {
     prefs.getString("dev_name", s.devName, sizeof(s.devName));
     s.tzMin      = constrain(prefs.getInt("tz_min", 0), -840, 840);
     s.tzSet      = prefs.getUChar("tz_set", 0) ? 1 : 0;
+    prefs.getString("tz_rule", s.tzRule, sizeof(s.tzRule));
+    // A stored rule that no longer parses is not information. Drop it and let
+    // the tzMin fallback take over rather than handing garbage to setenv.
+    if (s.tzRule[0] && !tzRuleValid(s.tzRule)) s.tzRule[0] = '\0';
     s.flip       = prefs.getUChar("flip", 0) ? 1 : 0;
     s.uiMode     = constrain(prefs.getUChar("ui_mode", 0), 0, 2);
     s.dwellS     = prefs.getUChar("dwell_s", 10);
@@ -93,6 +99,47 @@ void settingsApplyTZ(int32_t tzMin) {
              (m < 0) ? '-' : '+', labs((long)m) / 60, labs((long)m) % 60);
     setenv("TZ", tz, 1);
     tzset();
+}
+
+// The POSIX TZ grammar uses letters and digits for zone names and offsets,
+// '+'/'-'/':' inside an offset, ',' and '.' and '/' between the two changeover
+// rules, and '<' '>' around a numeric zone name. Nothing else belongs, and
+// this value arrives from the network, so anything else is refused rather than
+// passed to setenv.
+bool tzRuleValid(const char* posixTz) {
+    if (!posixTz || !posixTz[0]) return false;
+    size_t n = strlen(posixTz);
+    // Three characters is the shortest legal rule ("UTC"), and the bound is the
+    // storage this project gives it.
+    if (n < 3 || n >= 40) return false;
+    for (const char* p = posixTz; *p; p++) {
+        char c = *p;
+        bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                  (c >= '0' && c <= '9') ||
+                  c == '+' || c == '-' || c == ':' || c == ',' ||
+                  c == '.' || c == '/' || c == '<' || c == '>';
+        if (!ok) return false;
+    }
+    return true;
+}
+
+bool settingsApplyTZRule(const char* posixTz) {
+    if (!tzRuleValid(posixTz)) return false;
+    // Verbatim. The rule is a function newlib evaluates per timestamp, not an
+    // offset it stores, which is the whole reason this exists: localtime_r()
+    // applies the March and November changeovers on its own, forever, with no
+    // network call and no second write to flash.
+    setenv("TZ", posixTz, 1);
+    tzset();
+    return true;
+}
+
+void settingsApplyTimezone(const Settings& s) {
+    // The rule wins whenever there is one. An offset is right half the year in
+    // any zone that observes daylight saving, and there is no version of
+    // "right half the year" that a clock on a desk should be.
+    if (s.tzRule[0] && settingsApplyTZRule(s.tzRule)) return;
+    settingsApplyTZ(s.tzMin);
 }
 
 void slugifyHostname(const char* devName, char* out, size_t outLen) {

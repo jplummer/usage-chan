@@ -57,6 +57,8 @@ The part that matters most: it can **replace the stored token without a factory 
 
 Porting cost is mostly the parts of `panel.cpp` that reference upstream's carousel, history and news screens, none of which exist here. The panel needs `panelService()` pumped from `loop()` and from inside every blocking boot wait.
 
+**Ported 2026-09-21, unmerged.** `src/panel.cpp`, `src/panel.h`, `web/panel/`. It builds and costs 54 KB of flash. `PLAN-web-panel.md` is the working document: what was cut, how the token path works, and the four places `panelService()` still has to be pumped that could not be edited while the setup screens were being reworked in the same files. One of those is the reason web unlock does not work yet — this project asks for the PIN before it connects WiFi, so the panel does not exist while the device is locked, and the fix is a boot-order swap rather than any code.
+
 #### Drop the inherited branding
 `provision.cpp` still presents itself as claude-usage-stick: the page title, the `<h1>`, and a footer reading *"Claude Usage Stick · made by @oauramos"*.
 
@@ -102,7 +104,7 @@ Fix 3 is largely solved by the panel (type the PIN in a browser), and fully solv
 Things deliberately faked to keep moving, recorded so they are not mistaken for finished. Every entry here is a lie the device currently tells.
 
 - Claude service status – pretends the menu reports "no service issues" without asking anyone. Needs the status-fetch design in `design-decisions.md`: detect with our own request outcomes, name with status.claude.com.
-- Reset times – shown as durations, not wall clocks. Needs a timezone; `tzMin` defaults to 0, a real offset rather than a marker for unknown, so the clock stays gated behind `tzSet`.
+- Reset times – **answered, pending merge.** The LAN panel stores a POSIX TZ rule (`PST8PDT,M3.2.0,M11.1.0`), sets `tz_set`, and calls `uiSetTimezoneKnown(true)`, which is the gate. The rule carries daylight saving, so the device changes over by itself in March and November with no network call. The browser reports its own zone and the page preselects it. Rules are generated and verified by `tools/tzrules.py` against the IANA database; 81 zones, 39 with daylight saving. See `PLAN-web-panel.md`.
 - Menu rows – "Refresh interval", "Network" and "Control panel" do nothing. Needs track C, mostly.
 - Extra usage – **now displayed** as of 2026-09-20: an inner-stroked vessel holding what the allowance has left, a token straddling the bar's end, and state words in the big caption. Rested on three assumptions; one is now measured and false – the overage window is monthly, so the diamond on that bar is misplaced. See *The overage display rested on three assumptions* in `docs/design-decisions.md`. The first header set seen past the wall now pins itself to NVS and prints at every boot, so the capture no longer depends on a console being attached at the moment it happens.
 - Portal brightness – the setup portal offers a brightness choice. It writes the old 0–3 key, which the firmware ignores – needs that honoured, or the field dropped when the portal is reworked (track B).
@@ -190,7 +192,7 @@ The key is the interesting one: a legend for a display that deliberately has no 
 - **Switch to `/api/oauth/usage`, or read both?** Reading both gives the Opus and Sonnet breakdown *and* `representative-claim`. Costs one extra request.
 - **Does a `claude setup-token` token carry the `user:profile` scope** that `/api/oauth/usage` wants? Sources conflict, and two attempts to test returned 429 rather than an auth verdict — the test itself is rate-limited.
 - **Terms of service.** Consumer terms prohibit automated access except via an API key; `claude setup-token` is Anthropic's own command for automation. See `docs/data-inventory.md`. Unresolved, and an account-owner call.
-- **How does a timezone get onto the device?** Reset times are durations until it has one. `tzMin` defaults to 0 — a real offset, not a marker for unknown — so the wall clock stays gated behind `tzSet`. Track A or the LAN panel; not decided.
+- ~~**How does a timezone get onto the device?**~~ **Decided: the LAN panel, as a POSIX rule.** The browser reports its own IANA zone, the page preselects it, and the device stores the matching POSIX TZ string so daylight saving happens on its own. A zone outside the table falls back to a fixed offset, still chosen from the panel. `Africa/Casablanca` is the one zone deliberately excluded — Ramadan moves its changeover and POSIX cannot say that.
 - **OTA: not yet.** The partitions are there and nothing uses them. See the parked entry for why it matters more than it looks.
 
 ---

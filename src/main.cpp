@@ -32,6 +32,7 @@
 #include "api.h"
 #include "fetcher.h"
 #include "clock.h"
+#include "panel.h"
 #include <WiFi.h>
 
 enum Screen : uint8_t { SCREEN_DASH, SCREEN_MENU };
@@ -199,11 +200,29 @@ void setup() {
 
     uiBootProgress(90, "Syncing time...");
     clockBegin();
-    settingsApplyTZ(g_settings.tzMin);
+    // Safe to do before NTP answers. A POSIX rule is a function evaluated per
+    // timestamp, not an offset captured now, so applying it to a device that
+    // does not yet know what "now" is costs nothing -- and ui.cpp already
+    // refuses to draw any wall clock while the epoch is implausible.
+    settingsApplyTimezone(g_settings);
     // Wait briefly for a first answer, but do not hang on it. clockTick() keeps
     // trying from loop(), so a slow NTP server delays the countdowns rather
     // than wedging the boot.
     for (int i = 0; i < 30 && !clockValid(); i++) { delay(100); clockTick(); }
+
+    // The LAN panel. It can only exist once WiFi is up, which is why it starts
+    // here rather than with the other subsystems.
+    //
+    // Two things are deliberately NOT done here, and PLAN-web-panel.md says
+    // where they go. WiFi.setHostname() has to precede WiFi.begin() to land in
+    // the DHCP lease, and the boot order wants inverting -- WiFi before the
+    // PIN -- before a web login can unlock a device that is still locked.
+    // Both live inside blocking boot waits that are being reworked elsewhere.
+    {
+        char host[33];
+        slugifyHostname(g_settings.devName, host, sizeof(host));
+        panelBegin(host);
+    }
 
     uiBootProgress(95, "Fetching usage...");
     apiDumpOverageCapture();
@@ -214,6 +233,50 @@ void setup() {
 void loop() {
     halUpdate();
     clockTick();
+
+    // ── The LAN panel ──────────────────────────────────
+    // One handleClient pass, then drain whatever the handlers deferred.
+    // Handlers never draw and never block; everything slow or destructive
+    // lands here instead. See panel.h for the contract.
+    //
+    // panelService() also needs pumping from inside every blocking boot wait
+    // -- PIN entry, the lockout countdown, the WiFi wait, the NTP wait -- so
+    // the panel stays reachable while the device is sitting on one of them.
+    // Those loops are being reworked elsewhere tonight; PLAN-web-panel.md
+    // names each site and the exact call.
+    panelService();
+    panelConsumeUnlock();   // post-boot logins need no boot-phase handoff
+    uint8_t acts = panelTakeAction();
+    if (acts & PANEL_ACT_FACTORY_RESET) {
+        settingsWipeAll();
+        uiError("NVS WIPED", "Rebooting...");
+        delay(1500);
+        ESP.restart();
+    }
+    if (acts & PANEL_ACT_REBOOT) ESP.restart();
+    if (acts & PANEL_ACT_TOKEN) {
+        // The swap the panel could not do itself: g_token is read by the fetch
+        // worker, so it may only be written while that worker is idle, which
+        // panelTakeAction() has just confirmed. Then prove the new token works
+        // by using it -- the same request the dashboard makes.
+        char fresh[sizeof(g_token)];
+        if (panelTakePendingToken(fresh, sizeof(fresh))) {
+            memcpy(g_token, fresh, sizeof(g_token));
+            memset(fresh, 0, sizeof(fresh));
+            Serial.println("[PANEL] token replaced, probing");
+            requestRefresh();
+        }
+    }
+    if (acts & PANEL_ACT_REFRESH) requestRefresh();
+    if (acts & PANEL_ACT_FLIP) {
+        // Rotation 1 is this panel's default (landscape, USB-C right); 3 is the
+        // same landscape turned over. ui.cpp pushes its sprite at 0,0 and knows
+        // nothing about rotation, so this is the whole of the flip.
+        M5.Display.setRotation(g_settings.flip ? 3 : 1);
+    }
+    // PANEL_ACT_REDRAW needs no handling: the dashboard already redraws once a
+    // second, so anything a handler changed is on screen within that. The flag
+    // exists for upstream's carousel, where a redraw could be minutes away.
 
     // Read the published result. Never blocks for long; a missed frame just
     // redraws the values already on screen, which are still correct.

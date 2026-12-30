@@ -17,9 +17,13 @@ There is no separate copy of upstream's licence file. MIT asks that the copyrigh
 | `src/provision.h`, `src/app_state.h` | Portal entry point; the globals shared between `main.cpp` and the portal | No |
 | `src/api.cpp`, `src/api.h` | The HTTPS POST to `api.anthropic.com/v1/messages` and the rate-limit response headers it reads back | **Yes** — also collects `representative-claim`, the server's own answer to which window binds |
 | `src/provision.cpp` | The captive portal: SoftAP, DNS catch-all, setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate |
-| `src/settings.cpp`, `src/settings.h` | NVS reads and writes, the timezone helper, the hostname slug | **Yes** — an out-of-range `poll_sec` falls back to the default rather than clamping to the floor; `Settings` gains a `tzSet` flag |
+| `src/settings.cpp`, `src/settings.h` | NVS reads and writes, the timezone helpers, the hostname slug | **Yes** — an out-of-range `poll_sec` falls back to the default rather than clamping to the floor; `Settings` gains a `tzSet` flag and a `tzRule` POSIX TZ string, with `settingsApplyTZRule()`, `settingsApplyTimezone()` and `tzRuleValid()` alongside upstream's fixed-offset `settingsApplyTZ()` |
+| `src/panel.h`, `src/panel.cpp` | The LAN control panel: HTTP on :80, mDNS, PIN login, settings, token replacement, WiFi switching, factory reset | **Yes, substantially** — the carousel, history and news endpoints are cut, brightness moves to this project's `bright5` scale, the timezone also sets `tz_set`, and the token probe is deferred to `loop()` instead of running inline. See `PLAN-web-panel.md` |
+| `web/panel/panel.html`, `web/panel/build.py` | The page `panel.cpp` serves, and the script that gzips it into `src/panel_html.h` | **Yes** for the page — same CSS and fetch queue, four cards removed, the token card now waits on a deferred probe, and the footer credits upstream rather than claiming to be it. `build.py` is unchanged except for the header it writes |
 
-**Changes are kept minimal on purpose**, so a `diff` against upstream stays readable and a fix over there can be pulled in cheaply. Four files have diverged and each says so in its own header, at the point of the change; the rest are byte-identical below the SPDX block.
+**Changes are kept minimal on purpose**, so a `diff` against upstream stays readable and a fix over there can be pulled in cheaply. Each file that has diverged says so in its own header, at the point of the change; the rest are byte-identical below the SPDX block.
+
+The panel is the exception, and deliberately so. Upstream's `panel.cpp` is built around a carousel, a history chart and a news feed, none of which exist here, so a minimal diff was never available — roughly a third of the file is cut and the token path is rebuilt around this project's fetch worker. It is still his design, his endpoint set and his security model, and it says so.
 
 Two consequences of that restraint. `settings.h` still declares fields this project never reads (`uiMode`, `dwellS`, `scrMask`, `mdlMask` — the carousel and mascot settings from upstream's larger UI); they cost a few bytes of NVS and buy a clean diff. And `provision.cpp` still serves upstream's setup page, still credited to @oauramos in its footer, which is correct — that page is his work.
 
@@ -34,6 +38,8 @@ Two consequences of that restraint. `settings.h` still declares fields this proj
 | `src/clock.cpp`, `src/clock.h` | NTP with backoff, retried rather than assumed |
 | `src/config.h` | Constants, rewritten from upstream's eight-board version |
 | `scripts/no_stub.py` | Adds `--no-stub` to the upload, without which this board cannot be flashed |
+| `web/panel/preview.py` | Serves `panel.html` on localhost with every `/api/*` route faked, so the panel can be worked on without flashing a device |
+| `tools/tzrules.py` | Extracts each zone's POSIX TZ rule from the system IANA database, verifies it against that database across every daylight boundary, and writes the table into `panel.html` |
 
 `main.cpp` follows the shape of upstream's `main.cpp` — boot phases, the PIN retry-and-lockout loop, the AP credential generator. That structure is upstream's idea even where the code is retyped, and the file says so in its header.
 

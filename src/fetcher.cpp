@@ -31,6 +31,7 @@ static unsigned long s_lastGoodMs = 0;
 static unsigned long s_lastAttemptMs = 0;
 static uint8_t       s_failStreak   = 0;
 static uint32_t      s_lastDurMs  = 0;
+static uint32_t      s_attempts   = 0;
 static char          s_lastError[64] = {0};
 
 // Written by the worker, read by the render loop. A plain bool is adequate:
@@ -61,6 +62,7 @@ static void fetchTask(void*) {
 
         xSemaphoreTake(s_mutex, portMAX_DELAY);
         s_lastAttemptMs = millis();
+        s_attempts++;
         if (local.ok) {
             // Only success replaces the published reading.
             s_usage      = local;
@@ -96,6 +98,8 @@ void fetcherRequest() {
 bool fetcherBusy() { return s_busy; }
 
 uint32_t fetcherLastDurationMs() { return s_lastDurMs; }
+
+uint32_t fetcherAttemptCount() { return s_attempts; }
 
 int32_t fetcherAgeSec() {
     if (s_lastGoodMs == 0) return -1;

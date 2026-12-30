@@ -58,6 +58,13 @@ uint8_t fetcherFailStreak();
 // on every pass of loop(), against an endpoint that rate-limits hard.
 unsigned long fetcherLastAttemptMs();
 
+// How many attempts have completed, success or failure, since boot. The web
+// panel's token replacement needs a verdict on the NEW token, and the only
+// honest verdict is the outcome of a real fetch -- so the page snapshots this
+// number, waits for it to move, and then reads the result. Attempts, not
+// successes, because a failure is exactly the verdict being waited for.
+uint32_t fetcherAttemptCount();
+
 // Milliseconds the last completed fetch took, or 0 if none has finished.
 // Kept because "how long does a refresh take?" deserved a measurement rather
 // than an estimate.
