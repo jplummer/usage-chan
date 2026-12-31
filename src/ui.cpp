@@ -146,166 +146,10 @@ static void drawMarkX(int cx, int cy, int arm, uint16_t col, int thick = 2) {
         }
 }
 
-// The caption under the diamond says in words what the gap between the markers
-// shows. Five steps -- well/a bit either side of on pace -- keyed to the same
-// breaks paceColor() uses, so words and
-// colour can never disagree. Behind and on-pace are dim; ahead takes the bar's
-// colour, because ahead is the one state worth noticing.
-//
-// Centred on the tick and clamped to the bar's ends. It gets its own row: a
-// caption that tracks the diamond would collide with a reset label on the same
-// row for half of every window, which is too often for any dodge to feel
-// stable.
-static void drawPaceCaption(int bx, int bw, int y, float util, float elapsed) {
-    const float d = util - elapsed;
-    const char* txt;
-    uint16_t    col;
-    if      (d >  0.15f) { txt = "well ahead";      col = C_CRIT; }
-    else if (d >  0.02f) { txt = "a bit ahead";  col = C_WARN; }
-    else if (d < -0.15f) { txt = "well behind";     col = C_DIM;  }
-    else if (d < -0.02f) { txt = "a bit behind"; col = C_DIM;  }
-    else                 { txt = "on pace";         col = C_DIM;  }
-
-    g->setFont(&fonts::Font2);
-    const int half = g->textWidth(txt) / 2;
-    int cx = bx + (int)(bw * elapsed + 0.5f);
-    if (cx < bx + half)      cx = bx + half;
-    if (cx > bx + bw - half) cx = bx + bw - half;
-    g->setTextDatum(top_center);
-    g->setTextColor(col, C_BG);
-    g->drawString(txt, cx, y);
-}
-
-// One window as a full bar. The bar IS the window: its left edge is when the
-// window opened, its right edge is both exhaustion and reset. Remaining budget
-// is anchored right, so spending pushes its left edge rightward — and the pace
-// tick travels rightward too. Time flies like an arrow.
-//
-// Vertical layout from y (the label's top): headline overshoots to y-6, bar at
-// y+38..y+62, caption row at y+66, footnote row at y+81. About 97px in all.
-static void drawWindowBar(int y, const char* label, float util,
-                          uint32_t resetEpoch, uint32_t windowSec, bool valid) {
-    const int bx = 16, bw = SCREEN_W - 32, bh = 24;
-    const float rem = 100.0f - util;
-
-    g->setFont(&fonts::Font2);
-    g->setTextDatum(top_left);
-    g->setTextColor(C_DIM, C_BG);
-    g->drawString(label, bx, y);
-
-    // Headline and footnote trade contents at the crossover. Above it the big
-    // number is the budget; below it the clock, because the question has changed
-    // from "should I start this?" to "should I wait?".
-    char resetTxt[24];
-    bool haveReset = valid && fmtReset(resetEpoch, resetTxt, sizeof(resetTxt),
-                                       windowSec > WIN_5H);
-    const bool plenty = rem >= 40.0f;
-
-    char headline[24];
-    if (!valid)        strlcpy(headline, "--", sizeof(headline));
-    else if (plenty)   snprintf(headline, sizeof(headline), "%d%% left", (int)(rem + 0.5f));
-    else if (haveReset) strlcpy(headline, resetTxt, sizeof(headline));
-    else               strlcpy(headline, "--", sizeof(headline));
-
-    g->setFont(&fonts::FreeSansBold24pt7b);
-    g->setTextDatum(top_right);
-    g->setTextColor(valid ? (plenty ? C_TEXT : C_ACCENT) : C_DIM, C_BG);
-    g->drawString(headline, bx + bw, y - 6);
-
-    // Track, then the remaining block anchored to the right edge.
-    const int by = y + 38;
-    g->fillRoundRect(bx, by, bw, bh, 5, C_CARD);
-
-    float e = valid ? elapsedFraction(resetEpoch, windowSec) : -1.0f;
-    if (valid) {
-        float u = util < 0 ? 0 : (util > 100 ? 100 : util);
-        int edge = bx + (int)(bw * u / 100.0f + 0.5f);
-        int wRem = bx + bw - edge;
-        if (wRem > 0) {
-            uint16_t col = (e >= 0.0f) ? paceColor(u / 100.0f, e) : C_OK;
-            g->fillRoundRect(edge, by, wRem, bh, 5, col);
-        }
-        if (e >= 0.0f) {
-            drawPaceTick(bx + (int)(bw * e + 0.5f), by + bh / 2, C_BG, C_TEXT);
-            drawPaceCaption(bx, bw, by + bh + 4, u / 100.0f, e);
-        }
-    }
-
-    // Footnote: the clock while there is plenty, a proximity warning when there
-    // is not. "nearly out" claims closeness, not a fraction, so it cannot be
-    // wrong by a factor of two the way "about a third left" was. And "out"
-    // claims arrival: a device in overage once said "nearly out" at zero
-    // remaining, which was plainly false.
-    g->setFont(&fonts::Font2);
-    g->setTextDatum(top_right);
-    const int fy = by + bh + 19;
-    if (valid && plenty && haveReset) {
-        char line[32];
-        snprintf(line, sizeof(line), "resets %s", resetTxt);
-        g->setTextColor(C_DIM, C_BG);
-        g->drawString(line, bx + bw, fy);
-    } else if (valid && rem <= 0.0f) {
-        g->setTextColor(C_WARN, C_BG);
-        g->drawString("out", bx + bw, fy);
-    } else if (valid && rem < 12.0f) {
-        g->setTextColor(C_WARN, C_BG);
-        g->drawString("nearly out", bx + bw, fy);
-    }
-}
-
-// The 7-day window as a thin bar divided into sevenths. It replaced a one-line
-// phrase that turned out to be invisible in use: it nearly always read "behind
-// pace", and a thing that never changes gets tuned out. A bar shows the gap
-// between the markers, which does move, and the divisions give the diamond a
-// position that means something on its own — "Thursday-ish".
-//
-// The divisions are a scale, not data: unlike a per-day history they cannot
-// lie about days the device was unplugged. They sit at fixed sevenths of the
-// window, which does not start at midnight, so nothing labels them by name.
-//
-// The reset label sits at the right end of the label row rather than under the
-// bar, which keeps its position meaning and leaves the caption row free.
-// Layout from y: label row at y, bar at y+20..y+28, caption at y+34.
-static void drawSevenDayBar(int y, const UsageData& d) {
-    const int bx = 16, bw = SCREEN_W - 32, bh = 8;
-    g->setFont(&fonts::Font2);
-    g->setTextDatum(top_left);
-    g->setTextColor(C_DIM, C_BG);
-    g->drawString("7-DAY", bx, y);
-
-    char resetTxt[24];
-    if (d.ok && fmtReset(d.d7ResetEpoch, resetTxt, sizeof(resetTxt), true)) {
-        char line[32];
-        snprintf(line, sizeof(line), "resets %s", resetTxt);
-        g->setTextDatum(top_right);
-        g->drawString(line, bx + bw, y);
-    }
-
-    const int by = y + 20;
-    g->fillRoundRect(bx, by, bw, bh, 3, C_CARD);
-    if (!d.ok) return;
-
-    float e = elapsedFraction(d.d7ResetEpoch, WIN_7D);
-    float u = d.d7 < 0 ? 0 : (d.d7 > 100 ? 100 : d.d7);
-    int edge = bx + (int)(bw * u / 100.0f + 0.5f);
-    int wRem = bx + bw - edge;
-    if (wRem > 0) {
-        uint16_t col = (e >= 0.0f) ? paceColor(u / 100.0f, e) : C_OK;
-        g->fillRoundRect(edge, by, wRem, bh, 3, col);
-    }
-    for (int i = 1; i < 7; i++) {
-        g->drawFastVLine(bx + bw * i / 7, by, bh, C_BG);
-    }
-    if (e >= 0.0f) {
-        drawPaceTick(bx + (int)(bw * e + 0.5f), by + bh / 2, C_BG, C_TEXT);
-        drawPaceCaption(bx, bw, by + bh + 6, u / 100.0f, e);
-    }
-}
-
-// Same five-way split drawPaceCaption() uses, factored out so the vertical
-// layout's fixed-position caption (which can't centre on a moving diamond the
-// way the horizontal one does — see drawVBar) can reuse the words and colours
-// without re-typing the thresholds.
+// The word beside the diamond: what the gap between the markers shows. Five
+// steps, keyed to the same breaks paceColor() uses, so words and color can
+// never disagree. Behind and on-pace are dim; ahead takes the bar's color,
+// because ahead is the one state worth noticing.
 static const char* paceWord(float util, float elapsed, uint16_t& col) {
     const float d = util - elapsed;
     if      (d >  0.15f) { col = C_CRIT; return "well ahead"; }
@@ -378,10 +222,8 @@ static constexpr int V_MENU_HIT_R = 320, V_MENU_HIT_B = 56;
 
 // The pace caption rides with the diamond, so the mark and the words read as
 // one object rather than two facts on the same screen. It steps aside when
-// that would land it on a row that never moves. Same intent as
-// drawPaceCaption's clamp in the horizontal layout, turned ninety degrees:
-// there it dodged the bar's own ends, here it dodges the headline and the
-// reset line.
+// that would land it on a row that never moves. The headline and
+// the reset line are what it dodges.
 // The panel has no text-stroke primitive, so a knockout ring is the glyph
 // drawn on a disc of offsets in the ring colour, then once more on top in its
 // own. About twenty extra draws of one character, which is nothing once per
@@ -550,8 +392,9 @@ static void drawRefreshIndicator(int y, bool fetching, float frac, bool failed,
                                  bool failing) {
     // The mark for a failed attempt outranks everything here: it holds the
     // circle for a few seconds and then gives way to the countdown to the
-    // retry.
-    if (failed) { drawIcon(V_CTRL_X, y, ICON_REFRESH_FAIL, C_CTRL); return; }
+    // retry. Same color as that countdown, so the announcement is never
+    // quieter than the condition it announces.
+    if (failed) { drawIcon(V_CTRL_X, y, ICON_REFRESH_FAIL, C_WARN); return; }
     if (fetching) {
         static uint8_t phase = 0;
         ctrlDots(y, phase % V_SPOKES, C_CTRL);

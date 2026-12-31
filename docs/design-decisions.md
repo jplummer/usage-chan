@@ -533,7 +533,7 @@ It does now. The first header set seen while `unified-status` is `rejected` is p
 
 Every boot prints whatever is pinned, or says nothing has been captured. So the retrieval is: plug in a cable whenever you like, days or weeks later, and read the `[CAP]` block.
 
-One caveat found on 2026-09-20, while trying to read it: that block prints in the first two seconds of boot, and on this board those two seconds are only reachable from a terminal that is already attached across a reset. Native USB means the ROM bootloader and the application are different USB devices, and a handle opened on either side of that switch gets nothing from the other. So retrieval is `pio device monitor`, then the reset button — a keyboard job, not a scriptable one. `tools/readboot.py` documents the measurement.
+One caveat found on 2026-09-20, while trying to read it: that block prints in the first two seconds of boot, and on this board those two seconds are only reachable from a terminal that is already attached across a reset. Native USB means the ROM bootloader and the application are different USB devices, and a handle opened on either side of that switch gets nothing from the other. So retrieval is `pio device monitor`, then the reset button — a keyboard job, not a scriptable one. The measurement is under "Boot output is not readable remotely" in `plan.md`.
 
 ### What a live non-overage header set already told us — 2026-09-20
 
@@ -611,7 +611,7 @@ A failed refresh fills the circle and takes an X back out of it: the loudest mar
 
 **Five seconds is the announcement, not the condition.** A device failing every poll would show the X for five seconds in every three hundred and look healthy for the rest — precisely the stale-reading-that-looks-fresh failure this project exists to prevent. So the countdown that follows the mark draws in the warning colour for as long as nothing has succeeded. An event gets a shape; a standing condition gets a colour.
 
-Still crooked: the mark and the spinner draw in the column's own colour, so the sequence runs grey mark, then yellow countdown. The announcement being quieter than the condition is the wrong way round. One constant either way, and not yet decided.
+**The mark takes the warning color too, as of 2026-12-30.** It drew in the column's own color at first, so the sequence ran gray mark, then yellow countdown, and the announcement was quieter than the condition. The spinner stays gray: while a retry is in flight, nothing has failed yet.
 
 ### The bug the indicator found
 
@@ -653,7 +653,7 @@ Five comfortable rows do not fit 240px and four do, so the menu lost a row rathe
 
 **2026-11-10.** Jon saw the seven-day window bind on the device for the first time, and the screen that resulted looked almost the same as the usual one and meant something different. Having to reinterpret an almost-the-same display was the complaint. Three changes follow from it, and they share one rule: every element stays in one place and holds one kind of fact.
 
-**The windows are pinned.** Five-hour is always the wide bar with the headline; seven-day is always the thin bar with a small amount line. The binding window is marked by its title lighting up, and by the extra-usage display moving to it. A candidate that moved the headline beside the seven-day bar when it bound ("cross" in `docs/sim/floor.html`) was liked and set aside: that slot is 84px, the 12pt headline does not fit it, and `out of credits` clips.
+**The windows are pinned.** Five-hour is always the wide bar with the headline; seven-day is always the thin bar with a small amount line. The binding window is marked by its title lighting up, and by the extra-usage display moving to it. A candidate that moved the headline beside the seven-day bar when it bound ("cross" in `docs/sim/floor.html`, since deleted and still in git history) was liked and set aside: that slot is 84px, the 12pt headline does not fit it, and `out of credits` clips.
 
 **The headline is always the amount.** This reverses "Precision migrates by swapping slots" above. The swap had the same fault as the flip: below 40% the headline became a bare `3:40pm` with nothing saying it was a reset, in an accent orange close enough to the `a bit ahead` bar color that it read as belonging to the other bar. The reset time now sits at the foot of its column in every state. What is lost is the argument that late in a window the big number should be *when you get more*; the time is still on screen, small. `nearly out` and `out` went with the swap, since `7% left` and `0% left` say the same.
 

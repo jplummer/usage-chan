@@ -18,7 +18,7 @@ The dashboard is vertical: two bottom-anchored columns, fill meaning *what is le
 
 Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the pace diamond is in the wrong place on the overage bar. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
 
-**The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the third group below.
+**The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the second group below.
 
 Nothing is blocked. The open tasks are grouped by what should be done in one sitting, and the groups are in order.
 
@@ -26,23 +26,14 @@ Nothing is blocked. The open tasks are grouped by what should be done in one sit
 
 ## Open tasks
 
-### 1. Quick fixes
-
-Small, and none depends on another.
-
-- [ ] **Decide what color a failure is.** The countdown after a failure is warn-colored, but the mark and the spinner still draw in `C_CTRL`, so the announcement is quieter than the condition it announces. One constant either way.
-- [ ] **Delete the dead drawing code.** `drawWindowBar`, `drawSevenDayBar`, and `drawPaceCaption` are defined in `ui.cpp` and never called – about 140 lines.
-- [ ] **Remove `docs/sim/floor.html` and `floor-variants.js`.** They are the record of the 2026-11-10 candidates and hold nothing `screens.js` needs. Take their row out of `docs/sim/README.md` too.
-- [ ] **Keep or delete `tools/readboot.py`.** It reaches `[HAL]` and stops, so it doesn't do the job it was written for. Keep it only if early-boot problems are worth a tool.
-
-### 2. The overage bar
+### 1. The overage bar
 
 Both are about the same fact: the extra-usage allowance resets monthly. The second has to land before the panel can set a timezone.
 
 - [ ] **Fix the diamond on the overage bar.** It is placed by the base window's elapsed fraction, and the bar underneath it is filling against a month. The pace word beside it comes from the same number, so it is wrong too. Either derive the monthly elapsed fraction (the reset is the first of the month, so the start is the first of the previous one) or retire the diamond and the word while overage is drawing. or maybe once you are paying there's no place you "should" be and there's just how much money is left.
 - [ ] **Give the extra-usage reset a date.** `drawVBar` formats it with `withDay` false, so once a timezone is set it will show a bare time like `4:00pm` for a reset that comes once a month. Add a month-and-day format to `fmtReset`.
 
-### 3. The LAN settings panel, and the end of setup
+### 2. The LAN settings panel, and the end of setup
 
 One job, because both need a new token tried against Claude and both serve a page from the device on port 80. Build the check once and use it in both.
 
@@ -74,7 +65,7 @@ In the web panel, PIN-gated, so it holds everything destructive or sensitive:
 
 The key is the interesting one: a legend for a display that deliberately has no labels on it. Somewhere to answer "what is the diamond?" once, without spending pixels on the dashboard answering it forever.
 
-### 4. Updates over WiFi
+### 3. Updates over WiFi
 
 Needs the panel. Do it next, because it makes everything after it cheaper to try.
 
@@ -88,7 +79,7 @@ Pairs naturally with the LAN panel: an authenticated upload endpoint there, or p
 
 Caution worth stating up front: a bad OTA image on a device with no physical buttons and a screen that may not come up is the one way to make this thing genuinely hard to recover. The dual-slot layout is what protects against that, so any implementation must roll back on a failed boot rather than overwrite in place.
 
-### 5. Icons and the control column
+### 4. Icons and the control column
 
 One design sitting, then one export from Figma with `tools/fetch-icons.sh`. Decide where the signal glyph lives before tuning it.
 
@@ -97,7 +88,7 @@ One design sitting, then one export from Figma with `tools/fetch-icons.sh`. Deci
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled: right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
 - [ ] **Export a close icon.** The menu's X is drawn in code as a placeholder.
 
-### 6. What the menu says
+### 5. What the menu says
 
 The menu holds only brightness today. **Decided: little or no menu-diving.** It is one screen carrying the statuses and the legend together, not a tree.
 
@@ -321,6 +312,9 @@ Turn an already-owned Stack-Chan (M5Stack CoreS3) into a standalone desk device 
 - [x] **Drop the inherited branding.** The setup pages are titled for Usage-Chan, and the footer credits claude-usage-stick by @oauramos as what this is based on.
 - [x] **Put the extra-usage mark on the end of the bar.** The `$` or `X` token sits inside the bar's end. It replaced both the strip at the bottom and the older idea of a currency symbol past the edge.
 - [x] **Clear the menu of rows that do nothing.** Done 2026-11-09. "Refresh interval", "Network", and "Control panel" come back when there is something behind them.
+- [x] **Decide what color a failure is.** Settled 2026-12-30: the failure mark takes the warning color, like the countdown after it. The spinner stays gray.
+- [x] **Delete the dead drawing code.** Done 2026-12-30: `drawWindowBar`, `drawSevenDayBar`, and `drawPaceCaption` are out of `ui.cpp`. The simulator keeps its copies, because the older dashboard candidates draw with them.
+- [x] **Remove `docs/sim/floor.html`, `floor-variants.js`, and `tools/readboot.py`.** Done 2026-12-30. What `readboot.py` measured is under "Boot output is not readable remotely".
 
 ### Milestones
 

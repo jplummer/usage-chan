@@ -18,7 +18,7 @@ Two columns that fill from the bottom, and three circles down the right-hand sid
 
 **Extra usage turns the bar into a vessel.** When your plan bills past the quota, the binding window's bar draws an outline holding whatever the extra-usage allowance has left, with a mark inside the bottom of the bar: `$` while you're paying, a red X when you're blocked. That window's amount is replaced by `paying`, `near cap`, or `blocked`, and its footnote shows when the allowance resets, which is the first of the month. A blocked five-hour bar gives the reason under the headline when the server sends one; the seven-day column has no room for it. The diamond on this bar is still measured against the base window, so it sits in the wrong place for now – see `plan.md`.
 
-**The circles are menu, signal, and refresh.** The menu circle opens the menu, though a tap anywhere does too. The signal circle is WiFi strength. The refresh circle is a ring that fills clockwise as the next fetch comes due, and it turns into a spinner while one is in flight. A failed fetch shows an X for five seconds, then the countdown returns in the warning color and stays that way until a fetch succeeds.
+**The circles are menu, signal, and refresh.** The menu circle opens the menu; tapping anywhere else on the dashboard does nothing. The signal circle is WiFi strength. The refresh circle is a ring that fills clockwise as the next fetch comes due, and it turns into a spinner while one is in flight. A failed fetch shows an X in the warning color for five seconds, then the countdown returns in the same color and stays that way until a fetch succeeds.
 
 > The utilization figures come straight from Anthropic; so does the answer to
 > which window is binding. If they disagree with `claude /usage`, believe
@@ -82,7 +82,7 @@ Earlier firmware shipped a 60-second default by accident: `config.h` said 120 bu
 
 The device is deliberately loud about not knowing things, rather than showing a confident stale number, and it says so in proportion to how much it doesn't know.
 
-**One failed fetch changes almost nothing.** The numbers stay in plain view – they were true when they arrived and are still worth reading. The refresh circle shows an X for five seconds, then counts down to the next attempt in the warning color until a fetch succeeds.
+**One failed fetch changes almost nothing.** The numbers stay in plain view – they were true when they arrived and are still worth reading. The refresh circle shows an X for five seconds, then counts down to the next attempt, both in the warning color, until a fetch succeeds.
 
 **Two conditions veil the screen**, because they can't get better on their own: WiFi down for more than 10 seconds, or three failed fetches in a row with WiFi up. A dimming layer goes over the dashboard with a panel on top saying `no network` or `API not answering`, and how old the readings behind it are. The numbers stay visible through it, and the menu still works.
 

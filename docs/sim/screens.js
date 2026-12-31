@@ -69,6 +69,9 @@
       }
   }
 
+  // The horizontal bars. The firmware no longer has drawPaceCaption,
+  // drawWindowBar, or drawSevenDayBar; they stay here because
+  // dashboard-variants.js draws the older candidates with them.
   function drawPaceCaption(g, T, bx, bw, y, util, elapsed) {
     const d = util - elapsed;
     let txt, col;
@@ -515,8 +518,9 @@
   // so the thing that spends it should be something you can watch.
   function drawRefreshIndicator(g, T, y, fetching, frac, phase, failed, style, failing) {
     // The mark for a failed attempt outranks everything: it holds the circle
-    // for a few seconds and then gives way to the countdown to the retry.
-    if (failed) { drawIcon(g, V_CTRL_X, y, (window.ICONS || {})['refresh-fail'], T.ctrl); return; }
+    // for a few seconds and then gives way to the countdown to the retry, in
+    // that countdown's color.
+    if (failed) { drawIcon(g, V_CTRL_X, y, (window.ICONS || {})['refresh-fail'], T.warn); return; }
     if (fetching) {
       const gap = (phase | 0) % V_SPOKES;
       if (style === 'bars') ctrlSpokes(g, y, gap, T.ctrl);
