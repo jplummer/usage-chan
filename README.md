@@ -50,7 +50,7 @@ the decryption key and is not stored anywhere, so forgetting it means a factory 
 
 ## Using it
 
-**Tap anywhere on the dashboard** to open the menu; tap outside its rows to close.
+**Tap the menu button** at the top right of the dashboard to open the menu; tap its X, or anywhere outside the row, to close.
 
 **The PIN screen is a keypad.** Four dots fill as you type, no digit is ever shown, and the fourth digit submits, so there's no confirm key. A wrong PIN locks entry for five seconds, doubling with each failure; ten wrong PINs wipe the stored credentials.
 
