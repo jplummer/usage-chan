@@ -90,7 +90,12 @@ static float elapsedFraction(uint32_t resetEpoch, uint32_t windowSec) {
 // The reset moment as a wall clock — "3:40pm" — which is the planning register:
 // what you compare against a calendar. Falls back to a duration when we have no
 // timezone, because a confidently wrong clock is worse than a vague duration.
-static bool fmtReset(uint32_t epoch, char* out, size_t n, bool withDay) {
+// How much of the moment to show depends on how often it comes: the 5-hour
+// reset "3:40pm", the 7-day one "Wed 3pm", the monthly extra-usage one
+// "Jan 31". That last resets at midnight UTC on the 1st, which is still the
+// day before anywhere west of it.
+enum ResetStyle { RESET_TIME, RESET_DAY, RESET_DATE };
+static bool fmtReset(uint32_t epoch, char* out, size_t n, ResetStyle style) {
     if (epoch == 0) return false;
     time_t now = time(nullptr);
     if (now < 1700000000) return false;
@@ -111,8 +116,11 @@ static bool fmtReset(uint32_t epoch, char* out, size_t n, bool withDay) {
     int h12 = tm_.tm_hour % 12; if (h12 == 0) h12 = 12;
     const char* ap = tm_.tm_hour < 12 ? "am" : "pm";
     static const char* kDay[7] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
-    if (withDay) snprintf(out, n, "%s %d%s", kDay[tm_.tm_wday], h12, ap);
-    else         snprintf(out, n, "%d:%02d%s", h12, tm_.tm_min, ap);
+    static const char* kMonth[12] = {"Jan","Feb","Mar","Apr","May","Jun",
+                                     "Jul","Aug","Sep","Oct","Nov","Dec"};
+    if (style == RESET_DATE)     snprintf(out, n, "%s %d", kMonth[tm_.tm_mon], tm_.tm_mday);
+    else if (style == RESET_DAY) snprintf(out, n, "%s %d%s", kDay[tm_.tm_wday], h12, ap);
+    else                         snprintf(out, n, "%d:%02d%s", h12, tm_.tm_min, ap);
     return true;
 }
 
@@ -497,10 +505,10 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
 
     char resetTxt[24];
     bool haveReset = valid && fmtReset(resetEpoch, resetTxt, sizeof(resetTxt),
-                                       windowSec > WIN_5H);
+                                       windowSec > WIN_5H ? RESET_DAY : RESET_TIME);
     char ovResetTxt[24];
     bool haveOvReset = overage && fmtReset(ov->overageResetEpoch, ovResetTxt,
-                                           sizeof(ovResetTxt), false);
+                                           sizeof(ovResetTxt), RESET_DATE);
 
     // Title. The binding window's is lit: white on the wide column, where the
     // headline carries the colour, and the bar's colour on the thin one.

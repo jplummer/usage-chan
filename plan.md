@@ -18,7 +18,7 @@ The dashboard is vertical: two bottom-anchored columns, fill meaning *what is le
 
 Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the overage bar has carried no pace diamond since 2026-12-31. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
 
-**The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the second group below.
+**The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the first group below.
 
 Nothing is blocked. The open tasks are grouped by what should be done in one sitting, and the groups are in order.
 
@@ -26,13 +26,7 @@ Nothing is blocked. The open tasks are grouped by what should be done in one sit
 
 ## Open tasks
 
-### 1. The overage bar
-
-This has to land before the panel can set a timezone.
-
-- [ ] **Give the extra-usage reset a date.** `drawVBar` formats it with `withDay` false, so once a timezone is set it will show a bare time like `4:00pm` for a reset that comes once a month. Add a month-and-day format to `fmtReset`.
-
-### 2. The LAN settings panel, and the end of setup
+### 1. The LAN settings panel, and the end of setup
 
 One job, because both need a new token tried against Claude and both serve a page from the device on port 80. Build the check once and use it in both.
 
@@ -64,7 +58,7 @@ In the web panel, PIN-gated, so it holds everything destructive or sensitive:
 
 The key is the interesting one: a legend for a display that deliberately has no labels on it. Somewhere to answer "what is the diamond?" once, without spending pixels on the dashboard answering it forever.
 
-### 3. Updates over WiFi
+### 2. Updates over WiFi
 
 Needs the panel. Do it next, because it makes everything after it cheaper to try.
 
@@ -78,7 +72,7 @@ Pairs naturally with the LAN panel: an authenticated upload endpoint there, or p
 
 Caution worth stating up front: a bad OTA image on a device with no physical buttons and a screen that may not come up is the one way to make this thing genuinely hard to recover. The dual-slot layout is what protects against that, so any implementation must roll back on a failed boot rather than overwrite in place.
 
-### 4. Icons and the control column
+### 3. Icons and the control column
 
 One design sitting, then one export from Figma with `tools/fetch-icons.sh`. Decide where the signal glyph lives before tuning it.
 
@@ -88,7 +82,7 @@ One design sitting, then one export from Figma with `tools/fetch-icons.sh`. Deci
 - [ ] **Export a close icon.** The menu's X is drawn in code as a placeholder.
 - [ ] **Move the headline and the menu icon apart.** `100% left` sits 3px from the icon, and `near cap` is almost as close. Use a smaller headline, or move the icon.
 
-### 5. What the menu says
+### 4. What the menu says
 
 The menu holds only brightness today. **Decided: little or no menu-diving.** It is one screen carrying the statuses and the legend together, not a tree.
 
@@ -305,6 +299,7 @@ Turn an already-owned Stack-Chan (M5Stack CoreS3) into a standalone desk device 
 
 ### Finished tasks
 
+- [x] **Give the extra-usage reset a date.** Done 2026-12-31. With a timezone set it reads like `Jan 31`, in local time. Tested on a Mac only, because nothing can set a timezone on the device yet.
 - [x] **Get the PSRAM working.** Done 2026-12-31. `memory_type` was `qio_opi`, and the CoreS3's PSRAM is the quad kind, so it had never started and the screen buffer sat in main memory. With `qio_qspi`, 8 MB of PSRAM is there and free main memory at the keypad went from 159 KB to 317 KB. `make flash-check` now fails if the PSRAM is missing.
 - [x] **Fix the diamond on the overage bar.** Settled 2026-12-31 by removing it and its word while extra usage is drawing: once you're paying, there's only how much is left.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.

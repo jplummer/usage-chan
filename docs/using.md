@@ -16,7 +16,7 @@ Two columns that fill from the bottom, and three circles down the right-hand sid
 
 **Every row holds one kind of fact.** The headline is always what's left of the five-hour window (`62% left`), and the reset time for each window always sits at the bottom of its column. When a bar turns orange or red because you're ahead of pace, its amount takes the same color, so the words read as belonging to that bar.
 
-**Extra usage turns the bar into a vessel.** When your plan bills past the quota, the binding window's bar draws an outline holding whatever the extra-usage allowance has left, with a mark inside the bottom of the bar: `$` while you're paying, a red X when you're blocked. That window's amount is replaced by `paying`, `near cap`, or `blocked`, and its footnote shows when the allowance resets, which is the first of the month. A blocked five-hour bar gives the reason under the headline when the server sends one; the seven-day column has no room for it. There's no diamond or pace word on this bar: once you're paying, what matters is how much is left.
+**Extra usage turns the bar into a vessel.** When your plan bills past the quota, the binding window's bar draws an outline holding whatever the extra-usage allowance has left, with a mark inside the bottom of the bar: `$` while you're paying, a red X when you're blocked. That window's amount is replaced by `paying`, `near cap`, or `blocked`, and its footnote shows when the allowance resets. A blocked five-hour bar gives the reason under the headline when the server sends one; the seven-day column has no room for it. There's no diamond or pace word on this bar: once you're paying, what matters is how much is left.
 
 **The circles are menu, signal, and refresh.** The menu circle opens the menu; tapping anywhere else on the dashboard does nothing. The signal circle is WiFi strength. The refresh circle is a ring that fills clockwise as the next fetch comes due, and it turns into a spinner while one is in flight. A failed fetch shows an X in the warning color for five seconds, then the countdown returns in the same color and stays that way until a fetch succeeds.
 
@@ -24,7 +24,7 @@ Two columns that fill from the bottom, and three circles down the right-hand sid
 > which window is binding. If they disagree with `claude /usage`, believe
 > `claude /usage` and please open an issue.
 
-**Reset times show as durations until a timezone is set.** `tzMin` defaults to 0, which is a legitimate offset rather than a marker for "unknown", so a wall clock would silently render seven or eight hours wrong. Nothing can choose a timezone yet — that arrives with the menu, and the clocks light up then.
+**Reset times show as durations until a timezone is set.** `tzMin` defaults to 0, which is a legitimate offset rather than a marker for "unknown", so a wall clock would silently render seven or eight hours wrong. Once one is set, the five-hour reset shows a time (`3:40pm`), the seven-day one a day and hour (`Wed 3pm`), and the extra-usage one a date (`Jan 31`), all local. Extra usage resets at midnight UTC on the 1st, so in the Americas that's the last day of the month before. Nothing can choose a timezone yet — that arrives with the menu, and the clocks light up then.
 
 ## The controls
 

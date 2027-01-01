@@ -28,7 +28,7 @@ node tools/render-sketches.js         # writes every sketch to build/sketch-out/
 ## Checking every screen
 
 ```bash
-make check-screens                          # draws all 91 and checks the pictures
+make check-screens                          # draws every screen and checks the pictures
 tools/screens/look.sh after                 # tiles them nine to a sheet, to look at
 node tools/screens/run.js --sheet before after   # contact sheet of two runs
 ```

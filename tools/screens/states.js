@@ -33,6 +33,8 @@
     ['Blocked, longest reason', five(extra('rejected', 0, LONGEST_REASON))],
     ['Extra usage, all left', five(extra('allowed', 1))],
     ['Extra usage, unknown status', five(extra('something_new', 0.5))],
+    ['Extra usage, clock times', dash({ h5: 100, e5: 0.8, reset5: '12:59pm', reset7: 'Wed 12pm', overage: { ...extra('allowed', 0.6), resetTxt: 'Mar 30' } })],
+    ['7-day extra usage, clock times', dash({ d7: 100, e7: 0.8, reset5: '12:59pm', reset7: 'Wed 12pm', sevenBinds: true, overage: { ...extra('allowed', 0.6), resetTxt: 'Mar 30' } })],
     // Control column
     ['Signal, two bands', dash({ rssi: -65 })],
     ['Signal, one band', dash({ rssi: -80 })],

@@ -36,7 +36,8 @@ for (const t of a) if (!b.has(t)) { bad++; console.log(`FAIL firmware draws ${t}
 // Every other string ui.cpp holds has to turn up in the simulator, in one
 // statement, with anything in place of its %s and %d. Logs, screen names, and
 // header values like seven_day aren't drawn.
-const NOT_IN_SIM = ['USAGE-CHAN', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // the simulator is handed finished reset times
+const NOT_IN_SIM = ['USAGE-CHAN', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat',
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; // the simulator is handed finished reset times
 const drawn = read('src/ui.cpp').replace(/^\s*#.*$/gm, '').replace(/(?:Serial\.\w+|flush)\([^;]*;/g, '');
 const simText = ['docs/sim/screens.js', 'docs/sim/storyboard-screens.js', 'docs/sim/screens.html', 'tools/screens/states.js']
   .map(read).join('\n').replace(/\\'/g, "'");
