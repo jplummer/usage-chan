@@ -14,6 +14,7 @@
 #include "config.h"
 #include "settings.h"
 #include "ui.h"
+#include "hal.h"
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -350,6 +351,7 @@ void runWifiSetup(bool reconnect) {
     uint32_t phoneMs = 0, dotsMs = 0;
     int      dots = 0;
     while (true) {
+        halAnswerUsb();
         s_dns.processNextRequest();
         s_web.handleClient();
         if (s_state == JOINING) joinTick();

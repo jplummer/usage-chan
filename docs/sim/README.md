@@ -23,7 +23,17 @@ node tools/qr-check.js                # proves the sketched QR codes round-trip
 node tools/render-sketches.js         # writes every sketch to build/sketch-out/*.png
 ```
 
-`check-alternatives.js` is the one worth running after any change to `screens.js`: it reports the four strings the shipped dashboard currently overflows in its 102px headline slot.
+`check-alternatives.js` is the one worth running after any change to `screens.js`: it reports the two strings the shipped dashboard currently overflows in its 102px headline slot.
+
+## Checking every screen
+
+```bash
+make check-screens                          # draws all 91 and checks the pictures
+tools/screens/look.sh after                 # tiles them nine to a sheet, to look at
+node tools/screens/run.js --sheet before after   # contact sheet of two runs
+```
+
+The checks are for things clipped by the screen edge, things overlapping, text crowding its card, and contrast at full brightness and at the dimmest level. They also confirm that the firmware and the simulator share the same numbers. The dimmest-level figures rest on assumed light levels, at the top of `tools/screens/checks.js`. Pictures go to `build/screens/`. The whole process, flashing included, is in `.claude/skills/display-loop/SKILL.md`.
 
 ## Running it
 

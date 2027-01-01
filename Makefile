@@ -6,22 +6,27 @@
 # pipx installs pio here, and it may not be on the PATH.
 PIO ?= $(HOME)/.local/bin/pio
 SIM_PORT ?= 8791
+# The folder in build/screens that check-screens writes to.
+NAME ?= after
 
 # Every pio command names its environment. platformio.ini has two and no
 # default, so a bare `pio run -t upload` flashes both, one after the other.
 
 # Phony matters here: build/ is a real directory, and without this line
 # `make build` would see it and report nothing to do.
-.PHONY: help build flash flash-test setup-test erase watch sim check-port
+.PHONY: help build flash flash-check flash-test setup-test erase watch sim check-screens check-port
 
 help: ## List these commands
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-11s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-13s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 build: ## Compile only; the device isn't touched
 	$(PIO) run -e stackchan
 
 flash: check-port ## Compile and flash the device
 	$(PIO) run -e stackchan -t upload
+
+flash-check: check-port ## Flash, then confirm a clean boot and a lit screen (asks first)
+	@PIO="$(PIO)" python3 scripts/flash_check.py
 
 flash-test: check-port ## Flash the test build, which cycles canned readings
 	$(PIO) run -e stackchan-test -t upload
@@ -45,6 +50,12 @@ sim: ## Serve the screen simulator (Ctrl-C to quit)
 	@echo "Screens:    http://localhost:$(SIM_PORT)/screens.html"
 	@python3 tools/pages2js.py
 	python3 -m http.server $(SIM_PORT) --directory docs/sim
+
+check-screens: ## Draw every screen in the simulator and check the pictures
+	node tools/screens/match.js
+	node tools/screens/selftest.js
+	node tools/verify-icons.js
+	node tools/screens/run.js $(NAME)
 
 # A monitor left running holds the serial port, and the upload then fails with
 # "Invalid head of packet". Same check as scripts/upload.sh.

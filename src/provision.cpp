@@ -15,6 +15,7 @@
 #include "provision.h"
 #include "crypto.h"
 #include "ui.h"
+#include "hal.h"
 #include "config.h"
 #include "wifi_setup.h"
 #include <Arduino.h>
@@ -225,6 +226,7 @@ void runTokenPortal() {
     const uint32_t startMs = millis();
     bool apUp = true, shownWaiting = false;
     while (true) {
+        halAnswerUsb();
         webServer.handleClient();
         const uint32_t up = millis() - startMs;
         if (apUp && (up > 60000 || (up > 3000 && WiFi.softAPgetStationNum() == 0))) {

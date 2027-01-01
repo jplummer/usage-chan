@@ -16,7 +16,7 @@ The dashboard is vertical: two bottom-anchored columns, fill meaning *what is le
 
 `docs/sim/` is the spec. For the everyday screens, `screens.js` is a port of `src/ui.cpp`, so a disagreement is a finding. The setup screens are drawn first in `storyboard-screens.js` and ported from there. Icons come from `design/icons/*.png` via `tools/fetch-icons.sh`, which pulls from Figma and regenerates both sides from one set of bits; `tools/verify-icons.js` holds it at zero differing pixels. Type in Figma is the device's own glyphs, via `tools/fonts2ttf.py`.
 
-Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the pace diamond is in the wrong place on the overage bar. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
+Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the overage bar has carried no pace diamond since 2026-12-31. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
 
 **The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the second group below.
 
@@ -26,11 +26,14 @@ Nothing is blocked. The open tasks are grouped by what should be done in one sit
 
 ## Open tasks
 
+### 0. The extra memory isn't starting
+
+- [ ] **Get the PSRAM working.** The boot log on 2026-12-31 says `opi psram: PSRAM ID read error` and `SPI RAM enabled but initialization failed`. The screen buffer still gets allocated, so it must be using internal memory, about 150 KB of it, which the WiFi and HTTPS code also needs. The likely cause is `memory_type = qio_opi` in `platformio.ini`: the CoreS3's PSRAM may be the quad kind, which would want `qio_qspi`. Check that, try it, and add a free-memory figure to the `[HEALTH]` line.
+
 ### 1. The overage bar
 
-Both are about the same fact: the extra-usage allowance resets monthly. The second has to land before the panel can set a timezone.
+This has to land before the panel can set a timezone.
 
-- [ ] **Fix the diamond on the overage bar.** It is placed by the base window's elapsed fraction, and the bar underneath it is filling against a month. The pace word beside it comes from the same number, so it is wrong too. Either derive the monthly elapsed fraction (the reset is the first of the month, so the start is the first of the previous one) or retire the diamond and the word while overage is drawing. or maybe once you are paying there's no place you "should" be and there's just how much money is left.
 - [ ] **Give the extra-usage reset a date.** `drawVBar` formats it with `withDay` false, so once a timezone is set it will show a bare time like `4:00pm` for a reset that comes once a month. Add a month-and-day format to `fmtReset`.
 
 ### 2. The LAN settings panel, and the end of setup
@@ -87,6 +90,7 @@ One design sitting, then one export from Figma with `tools/fetch-icons.sh`. Deci
 - [ ] **Tune the control column.** Spinner bars or dots, signal bands ghosted or absent (both in `docs/sim/explore.html` section 7), and how far down `C_CTRL` should go.
 - [ ] **Draw the smoke icons.** Placeholders are the 32px `wifi-out` and `refresh-fail` doubled: right meaning, wrong resolution. `icons2c.py` takes any frame size now, so an 80x80 frame (72x72 box) drops straight in.
 - [ ] **Export a close icon.** The menu's X is drawn in code as a placeholder.
+- [ ] **Move the headline and the menu icon apart.** `100% left` sits 3px from the icon, and `near cap` is almost as close. Use a smaller headline, or move the icon.
 
 ### 5. What the menu says
 
@@ -207,6 +211,8 @@ The top circle opens the menu, on a 56x56 zone rather than the 32px circle it dr
 One thing that came out of building it: every circle in that column is now drawn by a per-pixel test rather than `fillCircle` or `fillRoundRect`, because a 32px circle has its centre on a pixel boundary and neither primitive can put it there. The first cut was a pixel off, which showed up as a full ring looking fatter than the discs beside it.
 
 ### 2026-09-20 — Boot output is not readable remotely
+**Amended 2026-12-31: it can be.** `scripts/flash_check.py` read the whole boot log right after a flash, using PlatformIO's own Python, with DTR and RTS set off before opening the port. That's one run, so its verdict rests on questions the device answers once it's up. What follows is what was measured in September with other readers.
+
 Measured while trying to confirm the `[CAP]` line without a keyboard. CoreS3's native USB means the ROM bootloader and the application are different USB devices. On macOS the `/dev` node keeps its name across the switch, so nothing looks wrong, but a handle opened before it goes stale the moment the application takes the bus and a handle opened after receives nothing. Opening the port at all toggles DTR/RTS and resets the board, so a reopen loop just reboots the device repeatedly, each cycle dying at the same `[HAL]` line. `pio run -t upload -t monitor` does not reach it either, and worse than expected: a monitor handed the port that way printed *nothing at all* for seven minutes, missing the five-minute poll line as well as the boot. It is attached to the wrong side of the switch and stays there.
 
 What works is an interactive `pio device monitor` already attached across a reset. So reading the `[CAP]` block is a keyboard job, and any future diagnostic meant to be read remotely has to print somewhere other than early boot.
@@ -303,6 +309,7 @@ Turn an already-owned Stack-Chan (M5Stack CoreS3) into a standalone desk device 
 
 ### Finished tasks
 
+- [x] **Fix the diamond on the overage bar.** Settled 2026-12-31 by removing it and its word while extra usage is drawing: once you're paying, there's only how much is left.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
 - [x] **Confirm the `[CAP]` line with your own eyes.** Done 2026-09-24: `[CAP] no overage header set captured yet`. The dump fires, and the empty answer is the right one — this account has not crossed the wall while the device was watching. Two things that were written here were wrong. The block does not print "in the first two seconds of boot": `apiDumpOverageCapture()` runs at boot progress 95, after WiFi and NTP, so it landed about ten seconds in, after two association attempts. And the window was never the obstacle — the serial tooling was. See the settled entry below, which still describes the USB-switch problem correctly.
 - [x] **A single `AUTH_FAIL` does not mean the password is wrong.** Handled 2026-12-29 in `wifi_setup.cpp`: only two failed handshakes (reason 15 or 204) blame the password, and 202 just causes another try. Caught in the same 2026-09-24 boot log: the radio reported reason 202 `AUTH_FAIL` at 5.2s and reason 2 `AUTH_EXPIRE` at 9.7s against the home network, then associated and fetched normally. The password was correct throughout. Any setup flow that reads the disconnect reason to tell "wrong password" from "network gone" has to retry before it reports a verdict, because a wrong password is a *consistent* auth failure and a single one is just the first attempt. Worth fixing before the setup rework leans on it — a false "that password is wrong" lands in exactly the moment the rework exists to make trustworthy.

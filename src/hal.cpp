@@ -5,6 +5,9 @@
 #include "hal.h"
 #include "config.h"
 #include <Arduino.h>
+#include <esp_ota_ops.h>
+#include <esp_system.h>
+#include "ui.h"
 
 void halInit() {
     auto cfg = M5.config();
@@ -58,6 +61,7 @@ void halInit() {
 
 void halUpdate() {
     M5.update();
+    halAnswerUsb();
 }
 
 bool halBtnAWasPressed() { return M5.BtnA.wasPressed(); }
@@ -79,7 +83,63 @@ int halBatPercent() {
 // had a 0 that cut the backlight, and because brightness is persisted a device
 // that stored it booted dark forever, indistinguishable from broken hardware.
 // The lowest level here is dim, not dark: 16 was too dim to read in a lit room.
+static constexpr uint8_t LEVELS[BRIGHTNESS_LEVELS] = {32, 64, 110, 175, 255};
+static_assert(LEVELS[0] >= 32, "the lowest brightness has to stay readable");
+static uint8_t s_level = DEFAULT_BRIGHTNESS;
+
 void halSetBrightness(uint8_t level) {
-    static const uint8_t table[BRIGHTNESS_LEVELS] = {32, 64, 110, 175, 255};
-    lcd.setBrightness(table[level >= BRIGHTNESS_LEVELS ? BRIGHTNESS_LEVELS - 1 : level]);
+    s_level = level >= BRIGHTNESS_LEVELS ? BRIGHTNESS_LEVELS - 1 : level;
+    lcd.setBrightness(LEVELS[s_level]);
+}
+
+// The backlight runs from the power chip's DLDO1 output, so the chip can say
+// what the screen is really getting: register 0x90 bit 7 is on or off, and
+// 0x99 is the voltage, 500mV plus 100mV a step.
+static void readBacklight(bool& on, int& mv) {
+    on = M5.In_I2C.readRegister8(0x34, 0x90, 400000) & 0x80;
+    mv = 500 + 100 * (M5.In_I2C.readRegister8(0x34, 0x99, 400000) & 0x1F);
+}
+
+static const char* resetReason() {
+    switch (esp_reset_reason()) {
+        case ESP_RST_POWERON:  return "power-on";
+        case ESP_RST_EXT:      return "reset-pin";
+        case ESP_RST_SW:       return "restart";
+        case ESP_RST_PANIC:    return "CRASH";
+        case ESP_RST_INT_WDT:
+        case ESP_RST_TASK_WDT:
+        case ESP_RST_WDT:      return "WATCHDOG";
+        case ESP_RST_BROWNOUT: return "BROWNOUT";
+        default:               return "other";
+    }
+}
+
+void halAnswerUsb() {
+    bool on; int mv;
+    while (Serial.available()) {
+        switch (Serial.read()) {
+            case '?': {
+                char build[9];
+                esp_ota_get_app_elf_sha256(build, sizeof(build));
+                readBacklight(on, mv);
+                Serial.printf("[HEALTH] up=%lu reset=%s build=%s board=%d screen=%s lit=%d sprite=%d level=%d on=%d mv=%d\n",
+                              millis(), resetReason(), build, (int)M5.getBoard(), uiScreenName(), uiLitPercent(),
+                              uiHasSprite() ? 1 : 0, s_level, on ? 1 : 0, mv);
+                break;
+            }
+            case 'b': {
+                const uint8_t before = s_level;
+                // One past the end too: an out-of-range level must not go dark.
+                for (int i = 0; i <= BRIGHTNESS_LEVELS; i++) {
+                    halSetBrightness(i);
+                    delay(200);
+                    readBacklight(on, mv);
+                    Serial.printf("[BRIGHT] asked=%d on=%d mv=%d\n", i, on ? 1 : 0, mv);
+                }
+                halSetBrightness(before);
+                Serial.printf("[BRIGHT] done level=%d\n", s_level);
+                break;
+            }
+        }
+    }
 }

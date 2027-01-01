@@ -91,6 +91,7 @@ Run these from the repo root. `make` on its own lists them.
 ```bash
 make build        # compile only; the device isn't touched
 make flash        # compile and flash the device
+make flash-check  # the same, then confirm a clean boot and a lit screen
 make flash-test   # flash the test build, which cycles canned readings
 make erase        # erase the token, PIN, and WiFi, to start setup over (asks first)
 make watch        # show the serial log (Ctrl-C to quit)

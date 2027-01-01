@@ -68,6 +68,8 @@ make flash
 
 Leave the device alone until you see `SUCCESS`, about 20 seconds.
 
+To have the device checked as well, use `make flash-check` instead. It asks before flashing, then asks the device over USB whether it came up: the new build is running, it hasn't crashed or restarted, something is drawn, and the backlight stays on at all five brightness levels. It can't see the panel, so look at it too. `python3 scripts/flash_check.py --check-only` does the check without flashing, but opening the port may restart the device.
+
 CoreS3 resets into download mode on its own; no button holding. If it does not, hold the power button on the left side for about 5 seconds to force a reset and retry.
 
 ### Three upload failures this board actually has

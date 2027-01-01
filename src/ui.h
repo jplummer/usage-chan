@@ -12,6 +12,13 @@
 
 void uiInit();
 
+// For halAnswerUsb(): the screen on show, how much of it is brighter than the
+// background, and whether the off-screen sprite was allocated. Lit is -1
+// without the sprite, because the panel itself isn't read back.
+const char* uiScreenName();
+int  uiLitPercent();
+bool uiHasSprite();
+
 // Boot + setup
 void uiBootProgress(int percent, const char* label);
 void uiConnecting(const char* ssid, int attempt = 0);

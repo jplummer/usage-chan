@@ -30,3 +30,12 @@ int  halBatPercent();
 // the lowest level is dim, because a stored "off" once booted a device dark
 // with no visible way back.
 void halSetBrightness(uint8_t level);
+
+// Answers one-letter questions sent over USB, and says nothing unasked:
+//   ?  one [HEALTH] line: uptime, why it last restarted, which build, board, the screen on
+//      show and whether it has anything lit on it, and the backlight
+//   b  steps through every brightness level, one [BRIGHT] line each, then goes
+//      back to the one in use. Nothing is saved.
+// scripts/flash_check.py asks both after a flash. halUpdate() calls this; a
+// loop that doesn't call halUpdate() has to call it itself.
+void halAnswerUsb();

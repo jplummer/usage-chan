@@ -25,7 +25,10 @@ static bool       useSprite = false;
 
 static char s_headerLabel[24] = "USAGE-CHAN";
 
-static void flush() {
+static const char* s_screenName = "none";
+
+static void flush(const char* name) {
+    s_screenName = name;
     if (useSprite) canvas.pushSprite(0, 0);
 }
 
@@ -651,7 +654,23 @@ void uiInit() {
         useSprite = false;
     }
     g->fillScreen(C_BG);
-    flush();
+    flush("blank");
+}
+
+const char* uiScreenName() { return s_screenName; }
+bool uiHasSprite() { return useSprite; }
+
+int uiLitPercent() {
+    if (!useSprite) return -1;
+    int lit = 0, seen = 0;
+    for (int y = 2; y < SCREEN_H; y += 4)
+        for (int x = 2; x < SCREEN_W; x += 4, seen++) {
+            const uint16_t c = canvas.readPixel(x, y);
+            // Green carries most of the brightness. C_CARD's is 7 of 63.
+            if (((c >> 5) & 0x3F) > 20) lit++;
+        }
+    // Rounded up, so a few lit pixels never read as none.
+    return (lit * 100 + seen - 1) / seen;
 }
 
 void uiSetHeaderLabel(const char* name) {
@@ -682,7 +701,7 @@ void uiBootProgress(int percent, const char* label) {
 
     g->setTextColor(C_DIM, C_BG);
     g->drawString(label ? label : "", SCREEN_W / 2, 178);
-    flush();
+    flush("startup");
 }
 
 // ── Setup ─────────────────────────────────────────────────
@@ -731,7 +750,7 @@ void uiSetupJoin(const char* apName, const char* apPass, bool reconnect) {
     setupText(apName,            212, 176, C_TEXT);
     setupText("password",        212, 200, C_DIM);
     setupText(apPass,            212, 216, C_TEXT);
-    flush();
+    flush("setup-join");
 }
 
 // The captive portal can't be relied on, and the camera is still aimed here.
@@ -747,7 +766,7 @@ void uiSetupOpenPage() {
     setupText("setup page.",   8, 80, C_TEXT);
     setupText("or open",       8, 134, C_DIM);
     setupText(SETUP_AP_IP,     8, 152, C_TEXT);
-    flush();
+    flush("setup-open-page");
 }
 
 void uiSetupPickWifi(bool reconnect) {
@@ -756,7 +775,7 @@ void uiSetupPickWifi(bool reconnect) {
     setupText("On your phone, enter the details", SCREEN_W / 2, 108, C_TEXT);
     setupText("for your WiFi network.", SCREEN_W / 2, 126, C_TEXT);
     setupText("No page? Open " SETUP_AP_IP, SCREEN_W / 2, 206, C_DIM);
-    flush();
+    flush("setup-pick-wifi");
 }
 
 void uiSetupWifiFailed(const char* ssid, bool reconnect) {
@@ -765,7 +784,7 @@ void uiSetupWifiFailed(const char* ssid, bool reconnect) {
     setupHeadline(ssid, 90, C_CRIT);
     setupText("Your phone shows why. Try again there.", SCREEN_W / 2, 126, C_TEXT);
     setupText("No page? Open " SETUP_AP_IP, SCREEN_W / 2, 206, C_DIM);
-    flush();
+    flush("setup-wifi-failed");
 }
 
 void uiSetupWifiJoined(const char* ssid, bool reconnect) {
@@ -774,7 +793,7 @@ void uiSetupWifiJoined(const char* ssid, bool reconnect) {
     setupHeadline(ssid, 90, C_TEXT);
     setupText(reconnect ? "You're done with your phone."
                         : "Look at your phone for the next step.", SCREEN_W / 2, 126, C_TEXT);
-    flush();
+    flush("setup-wifi-joined");
 }
 
 // Laid out like uiSetupJoin. The panel is 3px narrower because the longest IP
@@ -797,7 +816,7 @@ void uiSetupAddress(const char* host, const char* ip) {
         setupText("or http://",  208, 164, C_DIM);
         setupText(ip,            208, 180, C_TEXT);
     }
-    flush();
+    flush("setup-address");
 }
 
 // Once the page is open, repeating the address would look out of date.
@@ -808,7 +827,7 @@ void uiSetupWaiting(const char* host) {
     char url[56];
     snprintf(url, sizeof(url), "http://%s", host);
     setupText(url, SCREEN_W / 2, 206, C_DIM);
-    flush();
+    flush("setup-waiting");
 }
 
 void uiConnecting(const char* ssid, int attempt) {
@@ -827,7 +846,7 @@ void uiConnecting(const char* ssid, int attempt) {
     int n = (attempt % 3) + 1;
     for (int i = 0; i < n; i++) dots[i] = '.';
     g->drawString(dots, SCREEN_W / 2, 156);
-    flush();
+    flush("connecting");
 }
 
 // ── PIN keypad ────────────────────────────────────────────
@@ -911,7 +930,7 @@ void uiPinScreen(int entered, int pressed) {
             g->drawString(d, x + PIN_KEY_W / 2, y + PIN_KEY_H / 2);
         }
     }
-    flush();
+    flush("keypad");
 }
 
 // The factory reset button. 46px tall like the keypad's keys, and clear of the
@@ -963,7 +982,7 @@ void uiLockoutHold(int heldMs) {
     g->fillRect(RESET_X, 170, RESET_W, 8, C_CARD);
     g->fillRect(RESET_X, 170, RESET_W * heldMs / RESET_HOLD_MS, 8, C_CRIT);
     drawResetButton(true);
-    flush();
+    flush("lockout");
 }
 
 void uiLockoutStatic(int attempts, int maxAttempts, int lockoutSec) {
@@ -989,7 +1008,7 @@ void uiLockoutStatic(int attempts, int maxAttempts, int lockoutSec) {
     }
     // One or two misses are probably typos, so the way out waits for the third.
     if (attempts >= LOCKOUT_RESET_AT) drawResetButton(false);
-    flush();
+    flush("lockout");
 }
 
 void uiLockoutTick(int secondsLeft) {
@@ -1002,7 +1021,7 @@ void uiLockoutTick(int secondsLeft) {
     g->setTextDatum(top_center);
     g->setTextColor(C_TEXT, C_BG);
     g->drawString(s, SCREEN_W / 2, y);
-    flush();
+    flush("lockout");
 }
 
 // A four-phase mark that advances on every redraw during a fetch. It can only
@@ -1105,7 +1124,7 @@ void uiDashboard(const UsageData& data, unsigned long lastAttemptMs, int rssi,
     // the overlay is not modal, and the menu is where the cause and any fix
     // will live.
     drawSmoke(smoke, ageTxt);
-    flush();
+    flush("dashboard");
 }
 
 // ── Menu ──────────────────────────────────────────────────
@@ -1186,7 +1205,7 @@ void uiMenu(int highlight, uint8_t brightness) {
         g->drawString(kMenuRows[i], MENU_X + 16, y + MENU_ROW_H / 2);
         if (i == 0) drawBrightnessDots(y + MENU_ROW_H / 2, brightness, on);
     }
-    flush();
+    flush("menu");
 }
 
 void uiError(const char* title, const char* detail, const char* more) {
@@ -1202,7 +1221,7 @@ void uiError(const char* title, const char* detail, const char* more) {
         g->drawString(detail, SCREEN_W / 2, 140);
         if (more) g->drawString(more, SCREEN_W / 2, 160);
     }
-    flush();
+    flush("error");
 }
 
 // The dashboard's one touch target. Everything else on that screen is inert
