@@ -18,6 +18,8 @@ The dashboard is vertical: two bottom-anchored columns, fill meaning *what is le
 
 Open on the data: the overage allowance resets monthly, and as of 2026-09-24 that is measured rather than assumed — the wire returned `overage-reset: 1790812800`, which is 2026-10-01 00:00:00 UTC. It shares no edge with either window the dashboard draws, so the overage bar has carried no pace diamond since 2026-12-31. The allowance does have a ceiling, and it turns out to be two of them; see the answered question below. What the NVS capture still owes us is the shape of the headers past the wall, which waits for the next time this account crosses it.
 
+**Display changes go through a loop as of 2026-12-31.** `make check-screens` draws every screen in the simulator and checks it, and `make flash-check` confirms the device came up with a lit screen. The steps are in `.claude/skills/display-loop/SKILL.md`. Its first pass changed the extra-usage bar and the veil cards, and the boot log turned up the PSRAM that had never started.
+
 **The LAN settings panel is mostly written, but not merged.** It was ported on 2026-09-21 and is committed on the branch `worktree-agent-a4015e8949fa3f55d`. It builds, and has never run on the device. It is the first group below.
 
 Nothing is blocked. The open tasks are grouped by what should be done in one sitting, and the groups are in order.
@@ -32,10 +34,10 @@ One job, because both need a new token tried against Claude and both serve a pag
 
 The panel is on the branch `worktree-agent-a4015e8949fa3f55d`, ported from claude-usage-stick. `PLAN-web-panel.md` on that branch is its working document. It replaces the token without a factory reset, sets a timezone that follows daylight saving, changes the refresh interval and WiFi, refreshes, and resets. **Token replacement is the part that matters most:** tokens last a year, and today an expired one means a factory reset.
 
-- [ ] **Bring the branch up to date with `main`.** It predates the two-step setup. A trial merge on 2026-12-30 conflicts only in `docs/attribution.md`, but the panel's notes on boot order and setup were written against the old flow, so check them against `main.cpp`. Its `plan.md` changes are already folded in here; keep `main`'s copy.
+- [ ] **Bring the branch up to date with `main`.** It predates the two-step setup. A trial merge on 2026-12-31 conflicts in `docs/attribution.md` and `plan.md` only, but the panel's notes on boot order and setup were written against the old flow, so check them against `main.cpp`. Its `plan.md` changes are already folded in here; keep `main`'s copy.
 - [ ] **Connect WiFi before asking for the PIN.** The panel can't be reached until WiFi is up, so until this changes you can't unlock from a browser.
 - [ ] **Keep the panel answering during boot.** Call `panelService()` inside the PIN, lockout, WiFi, and time-sync waits.
-- [ ] **Check the token against Claude before setup saves it, and go to the keypad without a restart.** Drawn in `docs/sim/storyboard.html`.
+- [ ] **Check the token against Claude before setup saves it, and go to the keypad without a restart.** Drawn in `docs/sim/storyboard.html`. An earlier version of the check is already written, on the branch `worktree-agent-a5c6bf76f6d151a64`, which isn't on GitHub yet: `handleVerify()` in `src/provision.cpp`, a fake device to try it against in `tools/portal-mock.js`, and every outcome in the "Second pass" section of `PLAN-setup-screens.md`. It was built for the old one-page setup, so take the parts rather than merging. Keep its rule that a 429 says nothing about the token.
 - [ ] **Try the panel on the device.** Unlocking, replacing the token, timezone, WiFi, screen flip, and reset have never run on hardware.
 - [ ] **Update `docs/using.md`, `docs/setup.md`, and `README.md`.** `using.md` says settings can't be changed without a factory reset.
 
