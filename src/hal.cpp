@@ -122,9 +122,10 @@ void halAnswerUsb() {
                 char build[9];
                 esp_ota_get_app_elf_sha256(build, sizeof(build));
                 readBacklight(on, mv);
-                Serial.printf("[HEALTH] up=%lu reset=%s build=%s board=%d screen=%s lit=%d sprite=%d level=%d on=%d mv=%d\n",
+                Serial.printf("[HEALTH] up=%lu reset=%s build=%s board=%d screen=%s lit=%d sprite=%d level=%d on=%d mv=%d ram=%u ramlow=%u psram=%u psramfree=%u\n",
                               millis(), resetReason(), build, (int)M5.getBoard(), uiScreenName(), uiLitPercent(),
-                              uiHasSprite() ? 1 : 0, s_level, on ? 1 : 0, mv);
+                              uiHasSprite() ? 1 : 0, s_level, on ? 1 : 0, mv,
+                              ESP.getFreeHeap(), ESP.getMinFreeHeap(), ESP.getPsramSize(), ESP.getFreePsram());
                 break;
             }
             case 'b': {

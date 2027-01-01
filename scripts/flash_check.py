@@ -54,6 +54,7 @@ def judge(lines, build=None):
         ("reset", lambda v: v not in BAD_RESETS, "the last restart was a {}"),
         ("board", lambda v: v == health[0]["board"] and v != "0", "the board reads as {}"),
         ("sprite", lambda v: v == "1", "the off-screen buffer is missing"),
+        ("psram", lambda v: int(v) > 0, "the PSRAM isn't working (psram={})"),
         ("lit", lambda v: int(v) > 0, "nothing is lit on the screen (lit={})"),
         ("on", lambda v: v == "1", "the backlight is off"),
         ("mv", lambda v: int(v) >= MIN_MV, "the backlight is only getting {}mV"),
@@ -82,7 +83,7 @@ def judge(lines, build=None):
 
 def selftest():
     def log(up=(1000, 2000, 3000), levels=((1, 2600), (1, 2700), (1, 2800), (1, 3000), (1, 3300), (1, 3300)), back=2, **over):
-        h = dict(reset="other", board="10", build="abc", screen="keypad", lit="12", sprite="1", level="2", on="1", mv="2800")
+        h = dict(reset="other", board="10", build="abc", screen="keypad", lit="12", sprite="1", level="2", on="1", mv="2800", psram="8388608")
         h.update(over)
         rest = " ".join(f"{k}={v}" for k, v in h.items())
         return ([f"[HEALTH] up={u} {rest}" for u in up]
@@ -93,7 +94,7 @@ def selftest():
     cases = [
         ("clean", good, 0), ("silent", [], 1), ("restarted", log(up=(3000, 4000, 900)), 1),
         ("crashed before", log(reset="CRASH"), 1), ("panic text", ["Guru Meditation Error: Core 1"] + good, 1),
-        ("nothing drawn", log(lit="0"), 1), ("no buffer", log(sprite="0"), 1), ("stuck at start", log(screen="blank"), 1),
+        ("nothing drawn", log(lit="0"), 1), ("no buffer", log(sprite="0"), 1), ("no extra memory", log(psram="0"), 1), ("stuck at start", log(screen="blank"), 1),
         ("backlight off", log(on="0"), 1), ("too dim", log(mv="2000"), 1), ("a level goes dark", log(levels=dark), 1),
         ("level not restored", log(back=4), 1), ("old build", log(build="old"), 1),
     ]

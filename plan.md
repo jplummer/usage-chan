@@ -26,10 +26,6 @@ Nothing is blocked. The open tasks are grouped by what should be done in one sit
 
 ## Open tasks
 
-### 0. The extra memory isn't starting
-
-- [ ] **Get the PSRAM working.** The boot log on 2026-12-31 says `opi psram: PSRAM ID read error` and `SPI RAM enabled but initialization failed`. The screen buffer still gets allocated, so it must be using internal memory, about 150 KB of it, which the WiFi and HTTPS code also needs. The likely cause is `memory_type = qio_opi` in `platformio.ini`: the CoreS3's PSRAM may be the quad kind, which would want `qio_qspi`. Check that, try it, and add a free-memory figure to the `[HEALTH]` line.
-
 ### 1. The overage bar
 
 This has to land before the panel can set a timezone.
@@ -309,6 +305,7 @@ Turn an already-owned Stack-Chan (M5Stack CoreS3) into a standalone desk device 
 
 ### Finished tasks
 
+- [x] **Get the PSRAM working.** Done 2026-12-31. `memory_type` was `qio_opi`, and the CoreS3's PSRAM is the quad kind, so it had never started and the screen buffer sat in main memory. With `qio_qspi`, 8 MB of PSRAM is there and free main memory at the keypad went from 159 KB to 317 KB. `make flash-check` now fails if the PSRAM is missing.
 - [x] **Fix the diamond on the overage bar.** Settled 2026-12-31 by removing it and its word while extra usage is drawing: once you're paying, there's only how much is left.
 - [x] **Try the lockout screen's reset on the device.** Done 2026-12-29: the full five-second hold erased the settings.
 - [x] **Confirm the `[CAP]` line with your own eyes.** Done 2026-09-24: `[CAP] no overage header set captured yet`. The dump fires, and the empty answer is the right one — this account has not crossed the wall while the device was watching. Two things that were written here were wrong. The block does not print "in the first two seconds of boot": `apiDumpOverageCapture()` runs at boot progress 95, after WiFi and NTP, so it landed about ten seconds in, after two association attempts. And the window was never the obstacle — the serial tooling was. See the settled entry below, which still describes the USB-switch problem correctly.
