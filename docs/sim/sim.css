@@ -32,6 +32,8 @@ canvas{display:block;border-radius:4px;box-shadow:0 2px 16px rgba(0,0,0,.25);ima
            color:var(--ink-dim);display:flex;justify-content:space-between;gap:10px}
 .ctl label b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text]{width:100%;font-family:var(--mono);font-size:12px;padding:6px 8px;
+                 background:var(--ground);color:var(--ink);border:1px solid var(--rule);border-radius:6px}
 .seg{display:flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--rule);padding:7px 2px;
             font-family:var(--mono);font-size:11px;color:var(--ink-dim);cursor:pointer}

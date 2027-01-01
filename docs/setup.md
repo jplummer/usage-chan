@@ -18,7 +18,9 @@ That prints a token beginning `sk-ant-oat01-`. It is good for a year. Copy it.
 
 > **Known rough edge.** We intend to remove this step by asking for the token
 > *after* the device is on your home network, so you never have to prepare
-> anything in advance. See `plan.md`, phase 1.5. Until then, copy first.
+> anything in advance. See `plan.md`, phase 1.5, track C. Until then, copy
+> first — the device screen and the portal both say so, but neither can hand
+> you a token once you have left the internet.
 
 You will also invent a **4-digit PIN** during setup. It is the encryption key for the token, it is never stored anywhere, and the device asks for it at every boot. Forgetting it means a factory reset and a fresh token.
 
@@ -34,12 +36,17 @@ See [`flashing.md`](flashing.md), which covers what gets written and what it ove
 
 ## 2. Join the device's network
 
-On first boot the device has no configuration, so it creates its own WiFi network and shows the details on screen:
+On first boot the device has no configuration, so it creates its own WiFi network and puts two QR codes on screen.
+
+**Point a phone camera at the left one.** It carries the network and its password, and both iOS and Android offer to join from it, so there is nothing to read and nothing to type. Once you are on, scan the right one to open the portal — or let the captive portal open by itself, which it usually does.
+
+Underneath each code is what it contains, for a camera that will not read a WiFi code or a laptop with no camera at all:
 
 - **Network:** `UsageChan-XXXX`, where XXXX comes from the device's MAC address
-- **Password:** eight characters, shown on screen, different for every device
+- **Password:** eight characters, different for every device
+- **Portal:** **http://192.168.4.1**
 
-Join it from a phone or laptop. A captive portal should open by itself. If it does not, go to **http://192.168.4.1**.
+The screen also repeats the warning above: this network has no internet, so have the token before you join.
 
 ## 3. Fill in the form
 
@@ -50,8 +57,19 @@ Join it from a phone or laptop. A captive portal should open by itself. If it do
 | OAuth token | The `sk-ant-oat01-` string you copied |
 | Encryption PIN | Exactly four digits |
 | Refresh interval | Default 5 minutes. See "Why five minutes" in [`using.md`](using.md). A device provisioned before the floor moved falls back to this default rather than keeping a stale value |
-| Screen brightness | Changeable later |
-| Device name | Cosmetic today; will become the device's `.local` hostname when the LAN panel lands |
+| Device name | Cosmetic today; will become the device's `.local` hostname when the LAN panel lands. Defaults to Usage-Chan |
+
+Brightness used to be on this form and is not any more. It wrote a setting the firmware ignores, and the device has a five-dot brightness control in its menu that you adjust while looking at the screen you are adjusting.
+
+## 3a. Let it test what you typed
+
+The button says **Test these details**, and it checks two things before anything is written to flash: that it can join your network with the password you gave, and that Anthropic accepts your token. Each gets its own line, so a failure names which one is wrong.
+
+**Your phone may drop off the device's network for a few seconds during the test, and rejoin on its own.** The station and the access point share one radio and therefore one channel, so joining your network on a different channel takes the setup network with it. The page survives this — nothing you typed is lost, and it catches up as soon as the phone is back. Keep it open. If this opened as a captive-portal pop-up rather than a browser tab, tap "Open in Browser" first, because a sheet can close on its own.
+
+When both check out, a **Save & reboot device** button appears. Some answers are neither yes nor no — a rate-limited test, an account that publishes no usage headers, a network the device joined but could not get out of — and those offer **Save anyway** with the reason spelled out. A rate limit in particular is not a verdict on your token.
+
+The test is an offer. **Skip the test and save now** is under the button in every state, and does exactly what this page did before the test existed.
 
 Submit. The device encrypts the token with your PIN, writes both to flash, and reboots.
 

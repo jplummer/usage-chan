@@ -16,12 +16,14 @@ There is no separate copy of upstream's licence file. MIT asks that the copyrigh
 | `src/certs.cpp`, `src/certs.h` | Root CA bundle for the TLS connection | No |
 | `src/provision.h`, `src/app_state.h` | Portal entry point; the globals shared between `main.cpp` and the portal | No |
 | `src/api.cpp`, `src/api.h` | The HTTPS POST to `api.anthropic.com/v1/messages` and the rate-limit response headers it reads back | **Yes** — also collects `representative-claim`, the server's own answer to which window binds |
-| `src/provision.cpp` | The captive portal: SoftAP, DNS catch-all, setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate |
+| `src/provision.cpp` | The captive portal: SoftAP, DNS catch-all, setup form, writes to NVS, reboots | **Yes** — refresh-interval options were 30/60/120/300 with 60 selected, which polled far harder than these endpoints tolerate; the page is also re-titled and re-credited, opens with a warning to copy the token before joining, has lost a brightness select that wrote an NVS key the firmware ignores, and now tests the WiFi credentials and the token over AP+STA before anything is written to flash |
 | `src/settings.cpp`, `src/settings.h` | NVS reads and writes, the timezone helper, the hostname slug | **Yes** — an out-of-range `poll_sec` falls back to the default rather than clamping to the floor; `Settings` gains a `tzSet` flag |
 
 **Changes are kept minimal on purpose**, so a `diff` against upstream stays readable and a fix over there can be pulled in cheaply. Four files have diverged and each says so in its own header, at the point of the change; the rest are byte-identical below the SPDX block.
 
-Two consequences of that restraint. `settings.h` still declares fields this project never reads (`uiMode`, `dwellS`, `scrMask`, `mdlMask` — the carousel and mascot settings from upstream's larger UI); they cost a few bytes of NVS and buy a clean diff. And `provision.cpp` still serves upstream's setup page, still credited to @oauramos in its footer, which is correct — that page is his work.
+Two consequences of that restraint. `settings.h` still declares fields this project never reads (`uiMode`, `dwellS`, `scrMask`, `mdlMask` — the carousel and mascot settings from upstream's larger UI); they cost a few bytes of NVS and buy a clean diff. And `provision.cpp` still serves upstream's setup page, reworked rather than rewritten: its structure, its form handling and its CSS are his.
+
+That footer used to read "Claude Usage Stick · made by @oauramos", which was accurate while the page was his unmodified. It now says the page is **based on** claude-usage-stick by @oauramos, and links both the project and the person. The claim changed because the page changed; the credit did not, and stripping it while keeping the work would have been the wrong fix. The convention for anything else reworked from upstream is the same one: name what it is based on, name who wrote it, and do not claim to be it.
 
 ## Written for this project (© 2026 Jon Plummer, MIT)
 

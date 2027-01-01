@@ -41,6 +41,67 @@
     return (r << 16) | (g << 8) | b;
   }
 
+  // ── QR capacity, from lgfx_qrcode.c ─────────────────────
+  // Raw data modules per version and the error-correction codewords the LOW
+  // level spends on them; LGFXBase::qrcode always asks for LOW. These two
+  // rows are what decide which version a string lands in, and so how many
+  // modules wide the drawn code is -- the only part of QR encoding the
+  // simulator has to get right to draw the right picture.
+  const QR_RAW = [208, 359, 567, 807, 1079, 1383, 1568, 1936, 2336, 2768, 3232,
+    3728, 4256, 4651, 5243, 5867, 6523, 7211, 7931, 8683, 9252, 10068, 10916,
+    11796, 12708, 13652, 14628, 15371, 16411, 17483, 18587, 19723, 20891, 22091,
+    23008, 24272, 25568, 26896, 28256, 29648];
+  const QR_ECC_LOW = [7, 10, 15, 20, 26, 36, 40, 48, 60, 72, 80, 96, 104, 120,
+    132, 144, 168, 180, 196, 224, 224, 252, 270, 300, 312, 336, 360, 390, 420,
+    450, 480, 510, 540, 570, 570, 600, 630, 660, 720, 750];
+  const QR_ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+
+  // encodeDataCodewords' mode choice and bit cost, against initBytes' test
+  // that the terminator still fits (`padding < 0` there).
+  function qrFits(str, version) {
+    const n = new TextEncoder().encode(str).length;   // strlen, in bytes
+    const numeric = /^[0-9]*$/.test(str);
+    const alnum = [...str].every(c => QR_ALNUM.includes(c));
+    const small = version <= 9, mid = version <= 26;
+    let bits;
+    if (numeric) {
+      bits = (small ? 10 : mid ? 12 : 14) + 10 * ((n / 3) | 0) + (n % 3 ? (n % 3) * 3 + 1 : 0);
+    } else if (alnum) {
+      bits = (small ? 9 : mid ? 11 : 13) + 11 * ((n / 2) | 0) + (n % 2 ? 6 : 0);
+    } else {
+      bits = (small ? 8 : 16) + 8 * n;
+    }
+    const capacity = (QR_RAW[version - 1] >> 3) - QR_ECC_LOW[version - 1];
+    return 4 + bits <= capacity * 8;
+  }
+
+  // Stand-in module bits: real finder patterns, separators and timing lines so
+  // the silhouette is a QR code's, and hashed noise everywhere else. Seeded
+  // from the payload, so the same string always draws the same picture and a
+  // changed string visibly changes.
+  function qrModules(str, size) {
+    let seed = 2166136261;
+    for (let i = 0; i < str.length; i++) { seed ^= str.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+    const m = new Uint8Array(size * size);
+    const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) & 1; };
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) m[y * size + x] = rnd();
+    // Timing lines, row and column 6.
+    for (let i = 0; i < size; i++) { m[6 * size + i] = 1 - (i & 1); m[i * size + 6] = 1 - (i & 1); }
+    // Finder patterns with their separators, top-left, top-right, bottom-left.
+    const finder = (ox, oy) => {
+      for (let y = -1; y <= 7; y++)
+        for (let x = -1; x <= 7; x++) {
+          const px = ox + x, py = oy + y;
+          if (px < 0 || py < 0 || px >= size || py >= size) continue;
+          const d = Math.max(Math.abs(x - 3), Math.abs(y - 3));
+          m[py * size + px] = (d === 2 || d > 3) ? 0 : 1;
+        }
+    };
+    finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+    return m;
+  }
+
   class LGFX {
     constructor(w = 320, h = 240) {
       this.w = w; this.h = h;
@@ -178,6 +239,60 @@
         this.drawFastVLine(x - r, y + j + 1, i - j, c);
         j = i;
       } while (i < --r);
+    }
+
+    // ── QR codes ────────────────────────────────────────
+    // LGFXBase::qrcode, geometry for geometry: the version-growing loop, the
+    // capacity test that decides how many modules there are, thickness,
+    // lineLength, offset, and the four white fills that surround the grid.
+    // Every number that decides layout is the number the panel will use.
+    //
+    // What this does NOT do is encode the string. The modules come from the
+    // three finder patterns plus a deterministic hash of the payload, so the
+    // code looks like a code and will not scan. This is the one place the
+    // simulator is knowingly not pixel-exact, and it is a stub rather than a
+    // port because lgfx_qrcode.c is 892 lines of Reed-Solomon, mask scoring
+    // and format bits: an encoder with a subtle bug would disagree with the
+    // panel invisibly, which is worse than a stub that says what it is.
+    // Checking that a payload really scans is a device check, or a paste into
+    // any QR generator. See PLAN-setup-screens.md.
+    qrcode(str, x = -1, y = -1, w = -1, version = 1, margin = false) {
+      if (w === -1) w = Math.min(this.w, this.h) * 9 / 10 | 0;
+      if (x === -1 || y === -1) { x = (this.w - w) >> 1; y = (this.h - w) >> 1; }
+
+      for (; version <= 40; ++version) {
+        const size = 4 * version + 17;
+        if (!qrFits(str, version)) continue;
+        let thickness = (w / size) | 0;
+        let lineLength = size * thickness;
+        let offset = (w - lineLength) >> 1;
+        if (margin) {
+          const mlen = thickness * 4;
+          if (offset < mlen) {
+            thickness = ((w - (mlen << 1)) / size) | 0;
+            lineLength = size * thickness;
+            offset = (w - lineLength) >> 1;
+          }
+        }
+        this.fillRect(x, y, w, offset, 0xffffff);
+        let dy = y + offset;
+        if (thickness) {
+          const mod = qrModules(str, size);
+          for (let iy = 0; iy < size; iy++) {
+            this.fillRect(x, dy, offset, thickness, 0xffffff);
+            let dx = x + offset;
+            for (let ix = 0; ix < size; ix++) {
+              this.fillRect(dx, dy, thickness, thickness,
+                            mod[iy * size + ix] ? 0x000000 : 0xffffff);
+              dx += thickness;
+            }
+            this.fillRect(dx, dy, x + w - dx, thickness, 0xffffff);
+            dy += thickness;
+          }
+        }
+        this.fillRect(x, dy, w, y + w - dy, 0xffffff);
+        break;
+      }
     }
 
     // ── text ────────────────────────────────────────────

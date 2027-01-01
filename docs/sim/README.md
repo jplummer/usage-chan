@@ -10,6 +10,13 @@ What it cannot show: the backlight, the IPS panel's viewing angle, and how the w
 |---|---|
 | `dashboard.html` | The shipped dashboard, one screen, every state on sliders. Compare it against the device before trusting the rest |
 | `lookfeel.html` | Candidates side by side: the dashboard in every small face, then the menu, PIN entry, and the interstitials (boot, setup, connecting, lockout, error) in Font2 beside a candidate face you choose. Label case, headline face, and the candidate are switches; the sliders drive every dashboard at once |
+| `setup.html` | Every screen before the dashboard, one under the other at a size you can read: setup in its three states, boot, connecting, lockout, error. The AP name, the password and the progress are editable, so a long SSID can be pushed at its slot until something breaks |
+
+`tools/render-screen.js` draws any one of them to a PNG from a terminal, without a browser or a server:
+
+```bash
+node tools/render-screen.js setup build/setup.png '{"apName":"UsageChan-A3F2","apPass":"K7M2QRST"}'
+```
 
 ## Running it
 
@@ -59,3 +66,5 @@ Font2 has neither problem, no shipped string starts with one of those glyphs, an
 ## Keeping it honest
 
 `screens.js` is a port of `ui.cpp`, geometry constant for geometry constant. When a screen changes in firmware, change it here in the same commit. If the two ever disagree, one of them is wrong, and the diff is the finding.
+
+One exception, declared: **the QR codes on the setup screen are geometry-exact and pattern-fake.** `lgfx.js`'s `qrcode()` transcribes `LGFXBase::qrcode`'s version-growing loop and capacity test, so the version each payload lands in, the module count, the module size, the white box and the quiet zone are the numbers the panel will draw. The module bits are finder patterns plus a hash of the payload, so the codes look like codes and will not scan. Encoding them properly means porting 892 lines of Reed-Solomon, mask scoring and format bits, and an encoder with a subtle bug would disagree with the panel invisibly — worse than a stub that says what it is. Checking that a payload really scans is a device check, or a paste into any QR generator.

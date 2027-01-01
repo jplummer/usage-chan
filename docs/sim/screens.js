@@ -752,22 +752,75 @@
     g.drawString(s.bootLabel || '', 160, 178);
   }
 
+  // Two QR codes, because everything this screen used to ask for was something
+  // you read off a 320x240 panel and typed into a phone. Geometry is worked
+  // from the module count: qrcode() grows the version until the string fits and
+  // then lays out thickness = w / modules, so the drawn size only lands where
+  // you want it if you know how many modules there are. The WiFi payload is 40
+  // bytes for our credentials, which needs version 3 (29 modules); the portal
+  // URL is 18 bytes, one past version 1's 17, so version 2, 25 modules. Both
+  // versions are passed explicitly as a floor. w = 88 gives both a thickness of
+  // 3. The quiet zone is the white box drawn by hand around the call -- passing
+  // margin true makes the library shrink the modules to fit one inside w.
+  const QR_W = 88, QR_PAD = 12, QR_BOX = QR_W + QR_PAD * 2;
+  const QR_L_X = 28, QR_R_X = 320 - 28 - QR_BOX, QR_Y = 84;
+  const QR_L_CX = QR_L_X + QR_BOX / 2, QR_R_CX = QR_R_X + QR_BOX / 2;
+
+  function drawQr(g, bx, payload, version) {
+    g.fillRect(bx, QR_Y, QR_BOX, QR_BOX, 0xffffff);
+    g.qrcode(payload, bx + QR_PAD, QR_Y + QR_PAD, QR_W, version, false);
+  }
+
   function setup(g, T, s) {
+    const apName = s.apName || 'UsageChan-A3F2';
+    const apPass = s.apPass === undefined ? 'K7M2QRST' : s.apPass;
     g.fillScreen(T.bg);
     g.setFont(T.small); g.setTextDatum(TC); g.setTextColor(T.accent, T.bg);
-    g.drawString(s.reconfigure ? 'RECONNECT WIFI' : 'SETUP', 160, 12);
+    g.drawString(s.reconfigure ? 'RECONNECT WIFI' : 'SETUP', 160, 4);
+
+    // The one thing that has to be read before anything else happens. Joining
+    // this network takes the phone off the internet, and the page that issues a
+    // token is then unreachable -- so the warning cannot live only in the
+    // portal, which is already on the far side of that switch. Reconfiguring
+    // keeps the stored token, so that run says so instead.
+    if (s.reconfigure) {
+      g.setTextColor(T.dim, T.bg);
+      g.drawString('Your token and PIN are kept.', 160, 33);
+    } else {
+      g.setTextColor(T.warn, T.bg);
+      g.drawString('Copy your Claude token first.', 160, 24);
+      g.setTextColor(T.dim, T.bg);
+      g.drawString('This network has no internet.', 160, 42);
+    }
+
     g.setTextColor(T.dim, T.bg);
-    g.drawString('Join this WiFi network:', 160, 42);
-    g.setFont(T.title); g.setTextColor(T.text, T.bg);
-    g.drawString(s.apName || 'UsageChan-A3F2', 160, 66);
-    g.setFont(T.small); g.setTextColor(T.dim, T.bg);
-    g.drawString('password', 160, 112);
-    g.setFont(T.title); g.setTextColor(T.text, T.bg);
-    g.drawString(s.apPass || 'K7M2QRST', 160, 132);
-    g.setFont(T.small); g.setTextColor(T.dim, T.bg);
-    g.drawString('then open', 160, 176);
+    g.drawString('1  join this wifi', QR_L_CX, 64);
+    g.drawString('2  then open', QR_R_CX, 64);
+
+    // WIFI:T:WPA;S:<ssid>;P:<pass>;; is what iOS and Android camera apps read
+    // to join a network. The format escapes \ ; , : and " with a backslash;
+    // makeApCreds draws the SSID from hex and the password from an alphabet of
+    // A-Z2-9, so nothing here can contain one.
+    const wifiPayload = apPass
+      ? `WIFI:T:WPA;S:${apName};P:${apPass};;`
+      : `WIFI:T:nopass;S:${apName};;`;
+    drawQr(g, QR_L_X, wifiPayload, 3);
+    drawQr(g, QR_R_X, 'http://192.168.4.1', 2);
+
+    // The codes are the fast path; the text is the one that still works when a
+    // camera will not read a WiFi code. It no longer needs 18pt bold -- the
+    // large type was there to be read across a desk and typed, which is the
+    // step the code above deletes.
     g.setTextColor(T.accent, T.bg);
-    g.drawString('http://192.168.4.1', 160, 194);
+    g.drawString(apName, QR_L_CX, 198);
+    g.drawString('http://192.168.4.1', QR_R_CX, 198);
+    if (apPass) {
+      g.setTextColor(T.text, T.bg);
+      g.drawString(apPass, QR_L_CX, 216);
+    } else {
+      g.setTextColor(T.dim, T.bg);
+      g.drawString('(open network)', QR_L_CX, 216);
+    }
   }
 
   function connecting(g, T, s) {

@@ -8,7 +8,7 @@
 
 **2026-09-20.** Running live since 2026-09-04, numbers trustworthy. Everything since has been the display.
 
-The dashboard is vertical: two bottom-anchored columns, fill meaning *what is left*, bottom edge meaning exhaustion, a diamond at even-burn pace and a word naming the gap. Extra usage draws as a vessel with a `$` or red `X` straddling the bar's end. The control column carries menu bars, a four-state signal glyph and a refresh indicator that counts down, spins, marks a failure for five seconds and then stays warn-coloured until something works. Two conditions that cannot fix themselves — radio down, or three API failures — veil the screen and put a lozenge on it. PIN entry is a keypad: four taps, not thirty-six.
+The dashboard is vertical: two bottom-anchored columns, fill meaning *what is left*, bottom edge meaning exhaustion, a diamond at even-burn pace and a word naming the gap. Extra usage draws as a vessel with a `$` or red `X` straddling the bar's end. The control column carries menu bars, a four-state signal glyph and a refresh indicator that counts down, spins, marks a failure for five seconds and then stays warn-coloured until something works. Two conditions that cannot fix themselves — radio down, or three API failures — veil the screen and put a lozenge on it. PIN entry is a keypad: four taps, not thirty-six. Setup is two QR codes — one joins the device's network, one opens its portal — over a line telling you to copy your token before you leave the internet.
 
 `docs/sim/` is the spec. `screens.js` is a line-for-line port of `src/ui.cpp`, so a disagreement is a finding. Icons come from `design/icons/*.png` via `tools/fetch-icons.sh`, which pulls from Figma and regenerates both sides from one set of bits; `tools/verify-icons.js` holds it at zero differing pixels. Type in Figma is the device's own glyphs, via `tools/fonts2ttf.py`.
 
@@ -39,7 +39,7 @@ Phase 1 works but is awkward to live with. Everything here is about the parts yo
 It has grown into four tracks. They are listed in build order, and the ordering is mostly forced by dependency rather than preference.
 
 - [ ] Track A, on-device polish – refresh clock ✓ · menu with statuses and legend · PIN screen rework ✓ · timezone. Depends on nothing; in progress.
-- [ ] Track B, setup, the cheap half – QR to join the AP · "copy your token first" warning · drop claude-usage-stick branding from reworked screens. Depends on nothing.
+- [x] Track B, setup, the cheap half – QR to join the AP ✓ · portal URL QR ✓ · "copy your token first" warning ✓ (on the device screen as well as the portal) · drop claude-usage-stick branding from reworked screens ✓ · portal verifies the WiFi credentials and the token before it reboots ✓. Built 2026-09-21; see `PLAN-setup-screens.md` and the settled entries below.
 - [ ] Track C, LAN panel – settings, token replacement, PIN in a browser, and deferred token entry, which is the expensive half of setup. Depends on nothing, but it is the big one.
 - [ ] Track D, follow-ons – OTA · Claude service status · currency symbol. Depends on C for OTA; status wants its own fetch path.
 
@@ -58,6 +58,8 @@ The part that matters most: it can **replace the stored token without a factory 
 Porting cost is mostly the parts of `panel.cpp` that reference upstream's carousel, history and news screens, none of which exist here. The panel needs `panelService()` pumped from `loop()` and from inside every blocking boot wait.
 
 #### Drop the inherited branding
+**Done 2026-09-21.** The title and `<h1>` are Usage-Chan; the footer says the page is based on claude-usage-stick by @oauramos and links both. `docs/attribution.md` carries the convention. The rest of this entry is the reasoning, kept.
+
 `provision.cpp` still presents itself as claude-usage-stick: the page title, the `<h1>`, and a footer reading *"Claude Usage Stick · made by @oauramos"*.
 
 That was accurate while the page was his, unmodified. It is already slightly untrue and will be plainly untrue once the page is reworked.
@@ -67,6 +69,8 @@ That was accurate while the page was his, unmodified. It is already slightly unt
 Applies to any screen we rework, not just this one.
 
 #### Smooth out first setup
+
+**1 and 2 done 2026-09-21**, plus the portal URL QR. The setup screen is two QR codes with the SSID, the password and the URL under them as the fallback, and it opens with *Copy your Claude token first. This network has no internet.* The portal carries the same warning as its first line. 4 is still waiting on the panel. See `PLAN-setup-screens.md`.
 
 Four things went wrong in practice, in order of severity:
 
@@ -105,7 +109,7 @@ Things deliberately faked to keep moving, recorded so they are not mistaken for 
 - Reset times – shown as durations, not wall clocks. Needs a timezone; `tzMin` defaults to 0, a real offset rather than a marker for unknown, so the clock stays gated behind `tzSet`.
 - Menu rows – "Refresh interval", "Network" and "Control panel" do nothing. Needs track C, mostly.
 - Extra usage – **now displayed** as of 2026-09-20: an inner-stroked vessel holding what the allowance has left, a token straddling the bar's end, and state words in the big caption. Rested on three assumptions; one is now measured and false – the overage window is monthly, so the diamond on that bar is misplaced. See *The overage display rested on three assumptions* in `docs/design-decisions.md`. The first header set seen past the wall now pins itself to NVS and prints at every boot, so the capture no longer depends on a console being attached at the moment it happens.
-- Portal brightness – the setup portal offers a brightness choice. It writes the old 0–3 key, which the firmware ignores – needs that honoured, or the field dropped when the portal is reworked (track B).
+- ~~Portal brightness – the setup portal offers a brightness choice. It writes the old 0–3 key, which the firmware ignores.~~ **Dropped 2026-09-21**, field and NVS write both. The plan's own on-device/web split puts brightness on the device, and the device has a live five-dot control you adjust while looking at the screen you are adjusting. Honouring it instead is about six lines if that turns out to be wrong.
 
 ### Parked ideas
 
@@ -198,6 +202,30 @@ The key is the interesting one: a legend for a display that deliberately has no 
 ## Settled
 
 Decisions as they were made, newest first, so the reasoning survives the session. Display decisions live in `docs/design-decisions.md`; this log is the project-level ones.
+
+### 2026-09-21 — The portal answers for the token before it reboots on it
+Setup used to store whatever you typed, say OK and reboot. A wrong WiFi password or a dead token surfaced after that reboot, on a different screen, with the form gone, so the whole thing got retyped. The portal now tests both and answers on the page you typed them into.
+
+It can do that because the ESP32 runs AP and STA at once: the access point keeps serving the phone while the station joins the network being tested. The cost is that both share one radio and therefore one channel, so joining a network on a different channel moves the access point and drops the phone for a few seconds. That is designed around rather than wished away — nothing is delivered in the reply to the request that starts the test. The verdict is parked in RAM and the page asks for it once a second, through failures, until it arrives. A WiFi drop does not reload a page, so everything typed is still there; only sockets die, and a dead socket costs one poll.
+
+Two properties make it comfortable. The failing cases never move the radio at all, because the station never associates — so the case where you most need the page is the case nothing can disturb. And the station stays joined afterwards, rather than moving the access point back and dropping the phone a second time.
+
+WiFi and token are reported separately, because a mistyped password and a dead token need different fixes. A scan runs before the join so "no such network" and "that password is wrong" are told apart, and the disconnect reason comes from the radio rather than `WiFi.status()`, which flattens the two.
+
+The verdict that mattered most to get right is 429. This endpoint rate-limits hard and two earlier attempts to test a token here came back 429 rather than an auth answer — so 429 says, in words, that it is not a verdict on the token, and offers to save anyway. The same for an account that answers 200 with no usage headers: the token is fine and the device will have nothing to show, which is a worse thing to discover after a reboot than a bad token.
+
+The probe is a task on core 0 with a 16KB stack, the same shape and for the same reason as `fetcher.cpp`. The portal's service loop is untouched; the handlers only read a published struct. `POST /provision` still does exactly what it did, and a "skip the test and save now" link posts straight to it from every state.
+
+`tools/portal-mock.js` serves the real page against a fake device so every outcome — including the phone falling off the access point mid-test — can be looked at in a browser without flashing anything.
+
+### 2026-09-21 — Setup stops asking you to retype what the screen already knows
+The old setup screen showed an SSID and an eight-character password in 18pt bold and then an IP address, all of it there to be read off a 320x240 panel and typed into a phone. It is now two QR codes: the left one carries `WIFI:T:WPA;S:…;P:…;;`, which iOS and Android camera apps join a network from, and the right one carries the portal URL. `LGFXBase` has `qrcode()` built in, so this cost no library and about 30KB of flash. The SSID, the password and the URL stay under the codes in Font2 as the fallback for a camera that will not read a WiFi code — they just stopped needing to be large, because the size was there to support typing.
+
+The warning that matters most goes on the device, not only in the portal. Joining this network takes the phone off the internet, and by the time the portal can say *copy your token first* you are already on the far side of that switch with the page that issues tokens unreachable. The screen is the only surface that can say it in time. It is in both places.
+
+Both codes show at once, numbered 1 and 2, rather than the portal code appearing once a phone has joined. The device can see `softAPgetStationNum()`, but acting on it means polling inside `runProvisioningPortal`'s service loop, which is where the LAN panel's service pump is going. Two numbered codes cost nothing and stay out of that loop.
+
+The simulator draws the codes with exact geometry and fake modules. Everything that decides layout — the version each payload lands in, the module count, the module size, the quiet zone — is `LGFXBase::qrcode`'s own arithmetic. The bits are not, because a hand-ported encoder with a subtle bug would disagree with the panel invisibly, which is worse than a stub that says what it is. Declared in `docs/sim/README.md`.
 
 ### 2026-09-20 — Smoke, for the two conditions that cannot fix themselves
 The rule is the one already written in the display sketch: the overlay scales with how much of the screen it invalidates. A single failed fetch invalidates nothing — the numbers are as true as they were a second before, and a five-minute-old reading is what the screen shows for most of every interval. What earns an overlay is a condition that cannot get better on its own: the radio down, so the next fetch cannot possibly succeed, or three failures in a row with the radio up, which is the far end rather than one bad request.

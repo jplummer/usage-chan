@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Usage-Chan sim · setup path</title>
+<link rel="stylesheet" href="sim.css">
+<script src="fonts.js"></script>
+<script src="lgfx.js"></script>
+<script src="icons.js"></script>
+<script src="screens.js"></script>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">usage-chan · simulator · setup path</div>
+    <h1>Every screen before the dashboard</h1>
+    <p class="lede">Boot, setup, connecting, lockout and the error card, drawn
+    at the size a person actually looks at them. <code>lookfeel.html</code>
+    shows the same screens in a row of small cells, which is the right size for
+    judging type and the wrong size for judging a layout with two QR codes in
+    it. The AP name, the password and the boot progress are live, so a long
+    SSID can be pushed at the slot until something breaks.</p>
+  </header>
+
+  <section class="stage">
+    <div class="screens">
+      <canvas id="setup"></canvas>
+      <div class="caption">setup · first run</div>
+      <canvas id="setupre"></canvas>
+      <div class="caption">setup · reconnect (token and PIN already stored)</div>
+      <canvas id="setupopen"></canvas>
+      <div class="caption">setup · open network (defensive; makeApCreds always sets a password)</div>
+      <canvas id="boot"></canvas>
+      <div class="caption">boot</div>
+      <canvas id="conn"></canvas>
+      <div class="caption">connecting</div>
+      <canvas id="lock"></canvas>
+      <div class="caption">lockout</div>
+      <canvas id="err"></canvas>
+      <div class="caption">error</div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="ap">AP name</label>
+        <input type="text" id="ap" value="UsageChan-A3F2"></div>
+      <div class="ctl"><label for="pw">AP password</label>
+        <input type="text" id="pw" value="K7M2QRST"></div>
+      <div class="ctl"><label for="ssid">home SSID</label>
+        <input type="text" id="ssid" value="Plummer"></div>
+      <div class="ctl"><label for="pct">boot progress <b id="pctv">80%</b></label>
+        <input type="range" id="pct" min="0" max="100" value="80"></div>
+      <div class="ctl"><label for="att">connect attempt <b id="attv">2</b></label>
+        <input type="range" id="att" min="0" max="8" value="2"></div>
+      <div class="ctl"><label for="lockv">lockout seconds <b id="lockvv">97</b></label>
+        <input type="range" id="lockv" min="0" max="600" value="97"></div>
+      <div class="ctl"><label>Scale</label>
+        <div class="seg" id="scale">
+          <button data-s="1">1×</button><button data-s="2" aria-pressed="true">2×</button>
+          <button data-s="3">3×</button></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Notes</h2>
+    <div class="notes">
+      <dl>
+        <dt>the QR modules are not real</dt>
+        <dd>Everything about the codes that decides layout is exact — the
+        version each payload lands in, the module count, the module size, the
+        white box and the quiet zone all come from <code>LGFXBase::qrcode</code>'s
+        own arithmetic. The module bits do not: they are finder patterns plus a
+        hash of the payload, so the codes here look like codes and will not
+        scan. Scanning is a device check. <code>PLAN-setup-screens.md</code> has
+        the reasoning and what a real encoder would cost.</dd>
+        <dt>why the password is no longer 18pt</dt>
+        <dd>The large type existed so an 8-character password could be read
+        across a desk and typed into a phone. The WiFi QR deletes that step, so
+        the text becomes the fallback for a camera that will not read a WiFi
+        code, and Font2 is the right size for a fallback.</dd>
+        <dt>why the token warning is on the device and not only in the portal</dt>
+        <dd>Joining the setup AP takes the phone off the internet. By the time
+        the portal can say "copy your token first" you are already on the far
+        side of that switch and the page that issues a token is unreachable.
+        The screen is the only surface that can warn you in time. It is in both
+        places.</dd>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const g = new LGFX(), T = SCREENS.SHIPPED;
+  const $ = id => document.getElementById(id);
+  let scale = 2;
+
+  function render() {
+    const base = {
+      apName: $('ap').value, apPass: $('pw').value,
+      ssid: $('ssid').value,
+      percent: +$('pct').value, bootLabel: 'Connecting WiFi...',
+      attempt: +$('att').value,
+      lockSec: +$('lockv').value, maxAttempts: 10,
+    };
+    $('pctv').textContent = $('pct').value + '%';
+    $('attv').textContent = $('att').value;
+    $('lockvv').textContent = $('lockv').value;
+
+    const draw = (id, fn, s) => { fn(g, T, s); g.blit($(id), scale); };
+    draw('setup', SCREENS.setup, base);
+    draw('setupre', SCREENS.setup, Object.assign({}, base, { reconfigure: true }));
+    draw('setupopen', SCREENS.setup, Object.assign({}, base, { apPass: '' }));
+    draw('boot', SCREENS.boot, base);
+    draw('conn', SCREENS.connecting, base);
+    draw('lock', SCREENS.lockout, base);
+    draw('err', SCREENS.error, Object.assign({}, base,
+      { title: 'MAX ATTEMPTS', detail: 'Wiping credentials...' }));
+  }
+
+  document.querySelectorAll('input').forEach(i => i.addEventListener('input', render));
+  $('scale').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    scale = +b.dataset.s;
+    [...ev.currentTarget.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  });
+  render();
+})();
+</script>

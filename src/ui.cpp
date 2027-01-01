@@ -821,38 +821,94 @@ void uiBootProgress(int percent, const char* label) {
     flush();
 }
 
+// ── Setup ─────────────────────────────────────────────────
+// Two QR codes, because everything this screen used to ask for was something
+// you read off a 320x240 panel and typed into a phone. The left one joins the
+// setup network, the right one opens the portal once you are on it.
+//
+// Geometry is worked from the module count rather than picked. LGFXBase's
+// qrcode() grows the version until the string fits, then lays out
+// thickness = w / modules, so the drawn size only lands where you want it if
+// you know how many modules there are. The WiFi payload is 40 bytes for our
+// credentials, which needs version 3 (53 bytes at ECC-L, 29 modules); the
+// portal URL is 18 bytes, one past version 1's 17, so version 2, 25 modules.
+// Both are passed explicitly -- a floor, not a lock, since the library still
+// grows from there if a string ever gets longer. w = 88 gives both a module
+// thickness of 3.
+//
+// margin is left false and the quiet zone drawn by hand. With margin true the
+// library keeps the zone inside w by shrinking the modules, which takes
+// thickness to 2 and the code to 58px; filling a white box 12px larger on
+// every side costs nothing and leaves 4 clear modules on the tighter code.
+static constexpr int QR_W    = 88;                    // modules box the library fills
+static constexpr int QR_PAD  = 12;                    // hand-drawn quiet zone
+static constexpr int QR_BOX  = QR_W + QR_PAD * 2;     // 112
+static constexpr int QR_L_X  = 28, QR_R_X = SCREEN_W - 28 - QR_BOX;   // 28 and 180
+static constexpr int QR_Y    = 84;
+static constexpr int QR_L_CX = QR_L_X + QR_BOX / 2;   // 84
+static constexpr int QR_R_CX = QR_R_X + QR_BOX / 2;   // 236
+static constexpr uint16_t C_QR_BG = 0xFFFF;           // TFT_WHITE, what qrcode() draws on
+
+static void drawQr(int bx, const char* payload, uint8_t version) {
+    g->fillRect(bx, QR_Y, QR_BOX, QR_BOX, C_QR_BG);
+    g->qrcode(payload, bx + QR_PAD, QR_Y + QR_PAD, QR_W, version, false);
+}
+
 void uiSetupScreen(const char* apName, const char* apPass, bool reconfigure) {
     g->fillScreen(C_BG);
 
     g->setFont(&fonts::Font2);
     g->setTextDatum(top_center);
     g->setTextColor(C_ACCENT, C_BG);
-    g->drawString(reconfigure ? "RECONNECT WIFI" : "SETUP", SCREEN_W / 2, 12);
+    g->drawString(reconfigure ? "RECONNECT WIFI" : "SETUP", SCREEN_W / 2, 4);
 
-    g->setTextColor(C_DIM, C_BG);
-    g->drawString("Join this WiFi network:", SCREEN_W / 2, 42);
-
-    g->setFont(&fonts::FreeSansBold18pt7b);
-    g->setTextColor(C_TEXT, C_BG);
-    g->drawString(apName, SCREEN_W / 2, 66);
-
-    g->setFont(&fonts::Font2);
-    if (apPass && apPass[0]) {
+    // The one thing that has to be read before anything else happens. Joining
+    // this network takes the phone off the internet, and the page that issues
+    // a token is then unreachable -- so the warning cannot live only in the
+    // portal, which is already on the far side of that switch. Reconfiguring
+    // keeps the stored token, so that run says so instead.
+    if (reconfigure) {
         g->setTextColor(C_DIM, C_BG);
-        g->drawString("password", SCREEN_W / 2, 112);
-        g->setFont(&fonts::FreeSansBold18pt7b);
-        g->setTextColor(C_TEXT, C_BG);
-        g->drawString(apPass, SCREEN_W / 2, 132);
-        g->setFont(&fonts::Font2);
+        g->drawString("Your token and PIN are kept.", SCREEN_W / 2, 33);
     } else {
+        g->setTextColor(C_WARN, C_BG);
+        g->drawString("Copy your Claude token first.", SCREEN_W / 2, 24);
         g->setTextColor(C_DIM, C_BG);
-        g->drawString("(open network)", SCREEN_W / 2, 118);
+        g->drawString("This network has no internet.", SCREEN_W / 2, 42);
     }
 
     g->setTextColor(C_DIM, C_BG);
-    g->drawString("then open", SCREEN_W / 2, 176);
+    g->drawString("1  join this wifi", QR_L_CX, 64);
+    g->drawString("2  then open",      QR_R_CX, 64);
+
+    // WIFI:T:WPA;S:<ssid>;P:<pass>;; is what iOS and Android camera apps read
+    // to join a network. The format escapes \ ; , : and " with a backslash;
+    // makeApCreds draws the SSID from hex and the password from an alphabet of
+    // A-Z2-9, so nothing here can contain one and there is no escaper to write.
+    char wifiPayload[96];
+    if (apPass && apPass[0])
+        snprintf(wifiPayload, sizeof(wifiPayload), "WIFI:T:WPA;S:%s;P:%s;;", apName, apPass);
+    else
+        snprintf(wifiPayload, sizeof(wifiPayload), "WIFI:T:nopass;S:%s;;", apName);
+
+    drawQr(QR_L_X, wifiPayload, 3);
+    drawQr(QR_R_X, "http://192.168.4.1", 2);
+
+    // The codes are the fast path; the text is the one that still works when a
+    // camera will not read a WiFi code. It no longer needs 18pt bold -- the
+    // large type was there to be read across a desk and typed, which is the
+    // step the code above deletes.
     g->setTextColor(C_ACCENT, C_BG);
-    g->drawString("http://192.168.4.1", SCREEN_W / 2, 194);
+    g->drawString(apName, QR_L_CX, 198);
+    g->drawString("http://192.168.4.1", QR_R_CX, 198);
+
+    if (apPass && apPass[0]) {
+        g->setTextColor(C_TEXT, C_BG);
+        g->drawString(apPass, QR_L_CX, 216);
+    } else {
+        g->setTextColor(C_DIM, C_BG);
+        g->drawString("(open network)", QR_L_CX, 216);
+    }
     flush();
 }
 
