@@ -49,7 +49,7 @@ That prints a token beginning `sk-ant-oat01-`. It's good for a year.
 | Token | The string you copied. Line breaks picked up from the terminal are removed |
 | PIN | Exactly four digits. It encrypts the token, and is never saved itself |
 
-Save. The device encrypts the token with your PIN, writes the encrypted token to flash, and reboots. It doesn't check the token with Claude first; a bad one shows up as `API not answering` on the dashboard.
+Save. The device encrypts the token with your PIN, writes the encrypted token to flash, and reboots. It doesn't check the token with Claude first; a bad one shows up as `API error` on the dashboard.
 
 The page isn't encrypted, so the token crosses your home network in the clear, once. On an open network, anyone nearby could read it.
 
@@ -77,7 +77,7 @@ Two columns filling from the bottom – a wide one for the window that binds, us
 | "Couldn't join" your network | The setup page says why. Usually a wrong password, or a network that is only 5 GHz |
 | "RECONNECT WIFI" | The saved network didn't answer for 20 seconds at boot. Same as step 2. Your token and PIN are kept |
 | `usage-chan.local` won't open | Type the `http://` too, because `https` doesn't work. If it still won't open, use the IP address below it, and check that you're on the same network as the device |
-| `API not answering` over the dashboard | Three fetches failed in a row. The serial log's `[FETCH]` line says why: `auth_failed` is a rejected token, most likely expired (tokens last a year); `no_usage_h_200` means this plan publishes no usage headers, expected on Enterprise and API-billed accounts |
+| `API error` over the dashboard | Three fetches failed in a row. The serial log's `[FETCH]` line says why: `auth_failed` is a rejected token, most likely expired (tokens last a year); `no_usage_h_200` means this plan publishes no usage headers, expected on Enterprise and API-billed accounts |
 | Wrong PIN | Lockout starts at 5s and doubles with each failure. **Ten wrong attempts wipes the credentials** |
 
 ## Starting over

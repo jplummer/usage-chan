@@ -11,6 +11,15 @@
     g.drawString(s, x, y);
   }
 
+  // ui.cpp's setupHeadline: the largest of three sizes that fits. A network
+  // name can be 32 characters.
+  function headline(g, T, s, y, color, datum = TC, big = false) {
+    g.setFont(T.title);
+    if (!big || g.textWidth(s) > 320 - 16) g.setFont(T.stat);
+    if (g.textWidth(s) > 320 - 16) g.setFont(T.small);
+    text(g, s, 160, y, g.font, color, T.bg, datum);
+  }
+
   // Step 1. The white runs to the top, left and bottom edges, so the panel's
   // own edge does part of the framing. 29 modules at 6px is 174, which leaves
   // 16px of white at the sides: under the four modules the QR spec asks for,
@@ -20,17 +29,17 @@
     g.fillRect(0, 0, 206, 240, 0xFFFFFF);
     window.QR.drawQR(g, `WIFI:T:WPA;S:${AP};P:${PASS};;`, 16, 33, 174, false);
     text(g, title, 212, 10, T.small, T.accent, T.bg, TL);
-    text(g, "Scan with your", 212, 36, T.small, T.text, T.bg, TL);
-    text(g, "phone's Camera", 212, 52, T.small, T.text, T.bg, TL);
-    text(g, "app. Tap Join", 212, 68, T.small, T.text, T.bg, TL);
-    text(g, "once.", 212, 84, T.small, T.text, T.bg, TL);
-    text(g, "Keep the camera", 212, 108, T.small, T.text, T.bg, TL);
-    text(g, "here for a", 212, 124, T.small, T.text, T.bg, TL);
-    text(g, "second code.", 212, 140, T.small, T.text, T.bg, TL);
-    text(g, "or join", 212, 158, T.small, T.dim, T.bg, TL);
-    text(g, AP, 212, 174, T.small, T.text, T.bg, TL);
-    text(g, 'password', 212, 196, T.small, T.dim, T.bg, TL);
-    text(g, PASS, 212, 212, T.small, T.text, T.bg, TL);
+    text(g, "Scan with your", 212, 34, T.small, T.text, T.bg, TL);
+    text(g, "phone's Camera", 212, 50, T.small, T.text, T.bg, TL);
+    text(g, "app. Tap Join", 212, 66, T.small, T.text, T.bg, TL);
+    text(g, "once.", 212, 82, T.small, T.text, T.bg, TL);
+    text(g, "Keep the camera", 212, 104, T.small, T.text, T.bg, TL);
+    text(g, "here for a", 212, 120, T.small, T.text, T.bg, TL);
+    text(g, "second code.", 212, 136, T.small, T.text, T.bg, TL);
+    text(g, "or join", 212, 160, T.small, T.dim, T.bg, TL);
+    text(g, AP, 212, 176, T.small, T.text, T.bg, TL);
+    text(g, 'password', 212, 200, T.small, T.dim, T.bg, TL);
+    text(g, PASS, 212, 216, T.small, T.text, T.bg, TL);
   }
 
   // As soon as the phone joins. The captive portal can't be relied on, and the
@@ -58,20 +67,20 @@
     text(g, 'No page? Open 10.10.10.1', 160, 206, T.small, T.dim, T.bg, TC);
   }
 
-  function joining(g, T) {
+  // uiConnecting() in the firmware, which has no step line.
+  function joining(g, T, ssid = 'HomeNet') {
     g.fillScreen(T.bg);
-    text(g, 'STEP 1 OF 2', 160, 12, T.small, T.accent, T.bg, TC);
     text(g, 'connecting to', 160, 92, T.small, T.dim, T.bg, MC);
-    text(g, 'HomeNet', 160, 120, T.title, T.text, T.bg, MC);
+    headline(g, T, ssid, 120, T.text, MC, true);
     text(g, '..', 160, 156, T.small, T.accent, T.bg, MC);
   }
 
   // Until the phone has read the good news.
-  function wifiJoined(g, T, title = 'STEP 1 OF 2', next = 'Look at your phone for the next step.') {
+  function wifiJoined(g, T, title = 'STEP 1 OF 2', next = 'Look at your phone for the next step.', ssid = 'HomeNet') {
     g.fillScreen(T.bg);
     text(g, title, 160, 12, T.small, T.accent, T.bg, TC);
     text(g, 'Usage-Chan has joined', 160, 62, T.stat, T.text, T.bg, TC);
-    text(g, 'HomeNet', 160, 90, T.stat, T.text, T.bg, TC);
+    headline(g, T, ssid, 90, T.text);
     text(g, next, 160, 126, T.small, T.text, T.bg, TC);
   }
 
@@ -107,11 +116,11 @@
     text(g, '..', 160, 150, T.small, T.accent, T.bg, MC);
   }
 
-  function wifiFailed(g, T, title = 'STEP 1 OF 2') {
+  function wifiFailed(g, T, title = 'STEP 1 OF 2', ssid = 'HomeNet') {
     g.fillScreen(T.bg);
     text(g, title, 160, 12, T.small, T.accent, T.bg, TC);
     text(g, "Usage-Chan couldn't join", 160, 62, T.stat, T.crit, T.bg, TC);
-    text(g, 'HomeNet', 160, 90, T.stat, T.crit, T.bg, TC);
+    headline(g, T, ssid, 90, T.crit);
     text(g, 'Your phone shows why. Try again there.', 160, 126, T.small, T.text, T.bg, TC);
     text(g, 'No page? Open 10.10.10.1', 160, 206, T.small, T.dim, T.bg, TC);
   }

@@ -523,6 +523,8 @@ So the diamond is wrong on the overage bar. It is placed by the base window's el
 
 `overage-utilization` is a 0–1 fraction. **Measured 2026-09-20, and true** — it reads `0.0` on an ordinary response, in the same shape as its siblings. The reasoning that held before the measurement: those siblings are documented as fractions in `data-inventory.md`, and `api.cpp` multiplies them by 100. It is called out because the first cut of the parsing divided by 100 instead, which would have been wrong by four orders of magnitude and rendered an empty bar forever.
 
+**Decided 2026-12-31: no diamond and no pace word while extra usage is drawing.** Once you're paying there is no place you should be, only how much is left. Deriving the monthly fraction would have put the diamond in the right place to answer a question nobody asks there.
+
 Two things the search did settle, both of which were bugs.
 
 **"In overage" is not "the overage-status header is present."** That header rides on ordinary responses too: a plan that simply blocks at 100% carries `overage-status: rejected` all day. The wall is `unified-status: rejected`; past it, `overage-status` says which side you are on. The device keyed on presence until 2026-09-20, which would have shown the overage treatment permanently.

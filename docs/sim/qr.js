@@ -183,12 +183,14 @@
         offset = (w - lineLength) >> 1;
       }
     }
+    g.part('QR code');
     g.fillRect(x, y, w, w, 0xFFFFFF);
     for (let r = 0; r < qr.size; r++)
       for (let c = 0; c < qr.size; c++)
         if (qr.modules[r][c])
           g.fillRect(x + offset + c * thickness, y + offset + r * thickness,
                      thickness, thickness, 0x000000);
+    g.part();
     return { size: qr.size, version: qr.version, thickness, offset };
   }
 

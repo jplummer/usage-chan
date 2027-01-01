@@ -25,7 +25,7 @@ anthropic-ratelimit-unified-7d-utilization
 anthropic-ratelimit-unified-7d-reset
 ```
 
-This is undocumented. It is not a published contract, and it can change without notice, though it has held steady across every project that has tried it. When fetches keep failing, the dashboard veils the last reading and says so – `no network` or `API not answering`, with the reading's age – rather than passing old bars off as current.
+This is undocumented. It is not a published contract, and it can change without notice, though it has held steady across every project that has tried it. When fetches keep failing, the dashboard veils the last reading and says so – `no network` or `API error`, with the reading's age – rather than passing old bars off as current.
 
 Each poll is itself an API call, so the monitor spends a sliver of the budget it reports on. Five minutes is the default interval.
 

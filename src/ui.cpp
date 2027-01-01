@@ -201,6 +201,9 @@ static constexpr int V_TRACK_H  = 240;   // both bars, every state: a bar that
 // Tokens sit inside the bottom of the track. They straddled its end edge
 // while the track stopped at 224; at 240 half of one would be off the panel.
 static constexpr int V_TOKEN_ARM = 11, V_TOKEN_T = 3, V_TOKEN_RING = 3;
+static constexpr int V_TOKEN_ARM_THIN = 6;    // halo and all, inside the 24px bar
+static constexpr int V_TICK_R = 7;            // the pace diamond's reach, halo included
+static constexpr int V_REASON_W = SCREEN_W - 4 - V5_TEXT_X;
 static constexpr int V_CIRCLE_Y[3] = { 11, 156, 198 };   // menu, signal, refresh
 static constexpr int V_CIRCLE_D    = 32;                 // the frames say 32, not 33
 
@@ -414,16 +417,21 @@ static void drawRefreshIndicator(int y, bool fetching, float frac, bool failed,
 // is C_BG, which separates the token from the fill around it. The '$' is
 // placed by its ink, not its box: FreeSansBold18pt7b puts that glyph's 29 rows
 // flush with the box top, so the box goes 29 above the base plus a 4px margin.
-static void drawToken(int cx, bool rejected) {
+// The thin bar takes the 12pt '$', 20 rows tall, and a shorter X: the full-size
+// ones are as wide as the bar and cut through its outline.
+static void drawToken(int cx, bool rejected, bool wide) {
     const uint16_t col = rejected ? C_CRIT : C_PAY;
     if (rejected) {
-        drawMarkX(cx, V_TRACK_H - 16, V_TOKEN_ARM, C_BG, V_TOKEN_T + V_TOKEN_RING);
-        drawMarkX(cx, V_TRACK_H - 16, V_TOKEN_ARM, col,  V_TOKEN_T);
+        const int arm = wide ? V_TOKEN_ARM : V_TOKEN_ARM_THIN;
+        const int cy  = V_TRACK_H - (wide ? 16 : 12);
+        drawMarkX(cx, cy, arm, C_BG, V_TOKEN_T + V_TOKEN_RING);
+        drawMarkX(cx, cy, arm, col,  V_TOKEN_T);
     } else {
-        g->setFont(&fonts::FreeSansBold18pt7b);
+        const lgfx::IFont* font = wide ? &fonts::FreeSansBold18pt7b : &fonts::FreeSansBold12pt7b;
+        g->setFont(font);
         const int w = g->textWidth("$");
-        outlinedGlyph("$", &fonts::FreeSansBold18pt7b, cx - (w >> 1),
-                      V_TRACK_H - 33, col, C_BG, V_TOKEN_RING);
+        outlinedGlyph("$", font, cx - (w >> 1),
+                      V_TRACK_H - (wide ? 33 : 24), col, C_BG, V_TOKEN_RING);
     }
 }
 
@@ -516,7 +524,7 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
         g->setTextDatum(top_left);
         g->setTextColor(hcol, C_BG);
         g->drawString(headline, textX + V_HEAD_KERN, V_HEAD_Y);
-        blockBot = showReason ? V_REASON_Y + 16 : V_HEAD_Y + 23;
+        blockBot = V_HEAD_Y + 23;
 
         if (showReason) {
             char reason[32];
@@ -524,7 +532,19 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
             for (char* p = reason; *p; p++) if (*p == '_') *p = ' ';
             g->setFont(&fonts::Font2);
             g->setTextColor(C_DIM, C_BG);
+            // Too wide for the slot: break at the last space that fits.
+            char* rest = nullptr;
+            while (g->textWidth(reason) > V_REASON_W) {
+                char* sp = strrchr(reason, ' ');
+                if (rest) rest[-1] = ' ';        // put back the break that was too late
+                if (!sp) { rest = nullptr; break; }
+                *sp = '\0';
+                rest = sp + 1;
+            }
             g->drawString(reason, textX, V_REASON_Y);
+            if (rest) {
+                g->drawString(rest, textX, V_REASON_Y + 16);
+            }
         }
     } else if (overage || valid) {
         char sub[16];
@@ -549,8 +569,8 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
     // Overage is an inner-stroked vessel holding whatever is left, not a
     // flood: the bar's rule everywhere is "fill is what is available", so a
     // solid bar would say everything remains. Blocked holds nothing; paying
-    // holds what the extra-usage allowance has left. Either way there is a
-    // fill edge again, so the diamond and the pace word keep their meaning.
+    // holds what the extra-usage allowance has left. Neither draws the diamond or
+    // the pace word: once you're paying, there is only how much is left.
     float used = -1.0f;
     if (overage) {
         g->drawRoundRect(trackX, 0, trackW, trackH, 6, barCol);
@@ -560,7 +580,6 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
         if (orem > 1.0f) orem = 1.0f;
         const int oh = (int)(trackH * orem + 0.5f);
         if (oh > 0) g->fillRoundRect(trackX, trackH - oh, trackW, oh, 6, C_PAY);
-        used = 1.0f - orem;
     } else if (valid) {
         int usedH = (int)(trackH * u / 100.0f + 0.5f);
         int fillH = trackH - usedH;
@@ -574,7 +593,9 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
     }
     if (used >= 0.0f && e >= 0.0f) {
         const int cy = (int)(trackH * e + 0.5f);
-        drawPaceTick(trackX + trackW / 2, cy, C_BG, C_TEXT);
+        // Kept whole inside the panel at both ends.
+        drawPaceTick(trackX + trackW / 2, constrain(cy, V_TICK_R, trackH - 1 - V_TICK_R),
+                     C_BG, C_TEXT);
         uint16_t ccol;
         const char* word = paceWord(used, e, ccol);
         g->setFont(&fonts::Font2);
@@ -588,7 +609,7 @@ static void drawVBar(bool wide, bool binds, const char* label, float util,
         // doesn't survive a glance from across the desk, a dimmed backlight, or
         // an eye that doesn't separate those two hues. The glyph carries the
         // state; the colour only reinforces it.
-        drawToken(trackX + trackW / 2, rejected);
+        drawToken(trackX + trackW / 2, rejected, wide);
     }
 }
 
@@ -699,17 +720,17 @@ void uiSetupJoin(const char* apName, const char* apPass, bool reconnect) {
     g->qrcode(wifi, 16, 33, 174, 3, false);
     g->setTextDatum(top_left);
     setupText(stepOne(reconnect), 212, 10, C_ACCENT);
-    setupText("Scan with your",  212, 36, C_TEXT);
-    setupText("phone's Camera",  212, 52, C_TEXT);
-    setupText("app. Tap Join",   212, 68, C_TEXT);
-    setupText("once.",           212, 84, C_TEXT);
-    setupText("Keep the camera", 212, 108, C_TEXT);
-    setupText("here for a",      212, 124, C_TEXT);
-    setupText("second code.",    212, 140, C_TEXT);
-    setupText("or join",         212, 158, C_DIM);
-    setupText(apName,            212, 174, C_TEXT);
-    setupText("password",        212, 196, C_DIM);
-    setupText(apPass,            212, 212, C_TEXT);
+    setupText("Scan with your",  212, 34, C_TEXT);
+    setupText("phone's Camera",  212, 50, C_TEXT);
+    setupText("app. Tap Join",   212, 66, C_TEXT);
+    setupText("once.",           212, 82, C_TEXT);
+    setupText("Keep the camera", 212, 104, C_TEXT);
+    setupText("here for a",      212, 120, C_TEXT);
+    setupText("second code.",    212, 136, C_TEXT);
+    setupText("or join",         212, 160, C_DIM);
+    setupText(apName,            212, 176, C_TEXT);
+    setupText("password",        212, 200, C_DIM);
+    setupText(apPass,            212, 216, C_TEXT);
     flush();
 }
 
@@ -1012,7 +1033,7 @@ static void drawSpinner(int x, int y) {
 // does the blend in one call -- a payoff from composing into a sprite, which
 // was decided for an unrelated reason on the first day.
 static constexpr int SMOKE_ALPHA = 150;   // of 255, over C_BG
-static constexpr int SMOKE_LZ_W  = 224, SMOKE_LZ_H = 118;
+static constexpr int SMOKE_LZ_W  = 224, SMOKE_LZ_H = 138;
 static constexpr int SMOKE_ICON_S = 2;    // placeholder: the 32px icon, doubled
 
 static void drawSmoke(int kind, const char* ageTxt) {
@@ -1030,20 +1051,20 @@ static void drawSmoke(int kind, const char* ageTxt) {
     // which icons2c.py will take whenever they exist.
     const Icon& ic = (kind == SMOKE_NO_WIFI) ? ICON_WIFI_OUT : ICON_REFRESH_FAIL;
     const int iw = ic.w * SMOKE_ICON_S, ih = ic.h * SMOKE_ICON_S;
-    drawIconScaled(x + (SMOKE_LZ_W - iw) / 2, y + 10, ic, C_DIM, SMOKE_ICON_S);
+    drawIconScaled(x + (SMOKE_LZ_W - iw) / 2, y + 12, ic, C_DIM, SMOKE_ICON_S);
 
     g->setFont(&fonts::FreeSansBold12pt7b);
     g->setTextDatum(top_center);
     g->setTextColor(C_TEXT, C_CARD);
-    g->drawString(kind == SMOKE_NO_WIFI ? "no network" : "API not answering",
-                  SCREEN_W / 2, y + 12 + ih);
+    g->drawString(kind == SMOKE_NO_WIFI ? "no network" : "API error",
+                  SCREEN_W / 2, y + 22 + ih);
 
     if (ageTxt && ageTxt[0]) {
         char line[32];
         snprintf(line, sizeof(line), "readings %s old", ageTxt);
         g->setFont(&fonts::Font2);
-        g->setTextColor(C_DIM, C_CARD);
-        g->drawString(line, SCREEN_W / 2, y + 36 + ih);
+        g->setTextColor(C_TEXT, C_CARD);
+        g->drawString(line, SCREEN_W / 2, y + 46 + ih);
     }
 }
 
